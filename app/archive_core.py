@@ -5,7 +5,7 @@ BASE=Path(__file__).resolve().parent
 os.environ['DOTNET_ROOT']=str(BASE/'runtime')
 os.environ['DOTNET_ROOT_X64']=str(BASE/'runtime')
 CONFIG=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'CrossingDead'/'LimbusAssetArchive'/'config.json'
-VERSION='0.3.3'
+VERSION='0.3.4'
 
 PNG=b'\x89PNG\r\n\x1a\n'
 AUDIO={'.wav','.ogg','.mp3','.m4a','.flac','.aac','.opus'}

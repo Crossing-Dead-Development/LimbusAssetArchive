@@ -250,7 +250,7 @@ def draw_shell(h):
             if not gp.GdipCreateFromHDC(dc,C.byref(gr)):
                 gp.GdipSetInterpolationMode(gr,7);gp.GdipDrawImageRectI(gr,logo,14,7,70,70);gp.GdipDeleteGraphics(gr)
         drawtext(dc,'LIMBUS ASSET ARCHIVE',(94,10,w-155,42),GOLD,25,700)
-        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v0.3.3',(96,45,w-155,69),MUTED,13)
+        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v0.3.4',(96,45,w-155,69),MUTED,13)
         drawtext(dc,tr('工作區','WORKSPACE'),(16,91,174,114),MUTED,12,700)
         drawtext(dc,tr('本機素材庫','LOCAL ARCHIVE'),(16,ht-99,174,ht-74),GOLD,13,700)
         drawtext(dc,'UNITY  6000.3',(16,ht-70,174,ht-48),MUTED,12)
@@ -267,7 +267,7 @@ def draw_shell(h):
             heading(235,'02  素材預覽  /  每頁 100 個','02  ASSET PREVIEW  /  100 PER PAGE')
         else:
             heading(116,'關於此工具','ABOUT THIS TOOL')
-            drawtext(dc,'Limbus Asset Archive  /  v0.3.3',(x,160,end,196),LIGHT,23,700)
+            drawtext(dc,'Limbus Asset Archive  /  v0.3.4',(x,160,end,196),LIGHT,23,700)
             drawtext(dc,'跨越死亡 · Crossing Dead',(x,205,end,235),GOLD,18,700)
             lines=[tr('本機 Unity 資源解包與預覽工具。','Local Unity extraction and media preview tool.'),
                    tr('圖片 PNG、音訊及影片；原生桌面介面。','PNG, audio and video; native desktop interface.'),
@@ -603,7 +603,7 @@ def main():
         wc=WC(3,proc,0,0,INST,icon,u.LoadCursorW(None,P(32512)),background_brush,None,name)
         if not u.RegisterClassW(C.byref(wc)):raise C.WinError(C.get_last_error())
     trace('Window classes registered; creating main window')
-    hw=CW(0,'LaaDesktop','Limbus Asset Archive 0.3.3 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,780,None,None,INST,None)
+    hw=CW(0,'LaaDesktop','Limbus Asset Archive 0.3.4 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,780,None,None,INST,None)
     if not hw:raise C.WinError(C.get_last_error())
     trace(f'Main window created: {hw}')
     u.ShowWindow(hw,1)

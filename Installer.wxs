@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='utf-8'?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.3" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
+  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.4" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
     <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeMessage)" IgnoreLanguage="yes" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
-    <Icon Id="AppIcon" SourceFile="app\icon.ico" />
-    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Icon Id="AppIcon.ico" SourceFile="app\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="CrossingDeadFolder" Name="Crossing Dead">
         <Directory Id="INSTALLFOLDER" Name="Limbus Asset Archive">
@@ -830,8 +830,8 @@
           </Directory>
           <Component Id="Cfa12cd714ae62ed9eaf793bf" Guid="3bf76a03-1787-5f73-bedc-c81d6ca2ede9" Bitness="always64">
             <File Id="Ffa12cd714ae62ed9eaf793bf" Source="app\LimbusAssetArchive.exe" KeyPath="yes">
-              <Shortcut Id="DesktopLink" Directory="DesktopFolder" Name="Limbus Asset Archive" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="yes" />
-              <Shortcut Id="StartLink" Directory="AppMenu" Name="Limbus Asset Archive" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="yes" />
+              <Shortcut Id="DesktopLink" Directory="DesktopFolder" Name="Limbus Asset Archive" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" Advertise="yes" />
+              <Shortcut Id="StartLink" Directory="AppMenu" Name="Limbus Asset Archive" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" Advertise="yes" />
             </File>
             <RemoveFolder Id="RemoveAppMenu" Directory="AppMenu" On="uninstall" />
           </Component>
