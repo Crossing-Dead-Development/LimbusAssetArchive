@@ -1,0 +1,500 @@
+{
+  "schema_version": 1,
+  "status": "active_v0.3.6",
+  "source": "20261207-122501-228eeb.zip",
+  "match": "case-insensitive container prefix; first matching rule wins; type guard required",
+  "preserve_relative_container_suffix": true,
+  "fallback": "Unclassified",
+  "rules": [
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/Unit/CG/",
+      "category": "Images/Identity/CG",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/Unit/EgoCG/",
+      "category": "Images/EGO/CG",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/Unit/Profile/",
+      "category": "Images/Unit/Profile",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/Unit/Portrait/",
+      "category": "Images/Unit/Portrait",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/Unit/Info/",
+      "category": "Images/Unit/Info",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/Unit/PassiveBanner_EGO/",
+      "category": "Images/EGO/PassiveBanner",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/Unit/PassiveBanner/",
+      "category": "Images/Unit/PassiveBanner",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/SkillIcon/",
+      "category": "Images/SkillIcon",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/EgoGiftIcon/",
+      "category": "Images/EGOGift",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/StageNodeCG/",
+      "category": "Images/StageNodeCG",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/StageMap/",
+      "category": "Images/StageMap",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/CG/",
+      "category": "Images/Story/CG",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/Backgrounds/",
+      "category": "Images/Story/Backgrounds",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/StoryPortrait/",
+      "category": "Images/Story/Portrait",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/StandingModel/",
+      "category": "Images/Story/StandingModel",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/StandingSprite/",
+      "category": "Images/Story/StandingSprite",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/Spine/",
+      "category": "Images/Story/Spine",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/EffectPrefab/",
+      "category": "Images/Story/Effects",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/Battle/Produce/",
+      "category": "Images/Battle/Produce",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/Battle/Skill/",
+      "category": "Images/Battle/Skill",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/Battle/BattleMapPresets/",
+      "category": "Images/Battle/Maps",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/SD/Personality/",
+      "category": "Images/SD/Personality",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/SD/EGO/",
+      "category": "Images/SD/EGO",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/SD/Abnormality/",
+      "category": "Images/SD/Abnormality",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/SD/Enemy/",
+      "category": "Images/SD/Enemy",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/SD/",
+      "category": "Images/SD/Other",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/SpineIllustPrefab/",
+      "category": "Images/SpineIllustration",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/UserInfoEffect/",
+      "category": "Images/UI/UserInfoEffect",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/RPGSystem/",
+      "category": "Images/RPGSystem",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Buf/",
+      "category": "Images/Status",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/DUI/",
+      "category": "Images/DUI",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Gacha/",
+      "category": "Images/Gacha",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Notice/",
+      "category": "Images/Notice",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/UIConfigs/",
+      "category": "Images/UI/Configs",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/PersonalityVideo/",
+      "category": "Video/Personality",
+      "types": [
+        "VideoClip"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/EgoVideo/",
+      "category": "Video/EGO",
+      "types": [
+        "VideoClip"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/SkillPreviewVideo/",
+      "category": "Video/SkillPreview",
+      "types": [
+        "VideoClip"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Sprite/",
+      "category": "Images/Sprite/Other",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Prefab/",
+      "category": "Images/Prefab/Other",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Resources_moved/Story/",
+      "category": "Images/Story/Other",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Prefab/UI/",
+      "category": "Images/UI/Prefab",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Prefab/MainUI/",
+      "category": "Images/UI/MainUI",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Prefab/Dungeon/",
+      "category": "Images/Dungeon",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Prefab/Effect/",
+      "category": "Images/Effects",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Prefab/Battle/",
+      "category": "Images/Battle/Other",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Scripts/SD/",
+      "category": "Images/SD/AddOn",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Scripts/ScriptableObjects/",
+      "category": "Images/ScriptableObjects",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Sprites/",
+      "category": "Images/Sprites",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    },
+    {
+      "container_prefix": "Assets/Animation/SD/",
+      "category": "Images/SD/Animation",
+      "types": [
+        "Sprite",
+        "Texture2D"
+      ]
+    }
+  ],
+  "validation": {
+    "total_index_records": 60559,
+    "matched": 60547,
+    "unmatched": 12,
+    "counts_by_category": {
+      "Images/SkillIcon": 2756,
+      "Images/SD/Personality": 2552,
+      "Images/Unit/Profile": 544,
+      "Images/Unit/Info": 380,
+      "Images/Identity/CG": 268,
+      "Images/Sprite/Other": 974,
+      "Images/StageNodeCG": 278,
+      "Images/RPGSystem": 4377,
+      "Images/Effects": 94,
+      "Images/Unit/Portrait": 486,
+      "Images/SpineIllustration": 710,
+      "Video/Personality": 24,
+      "Images/UI/Prefab": 418,
+      "Images/SD/Enemy": 1962,
+      "Video/SkillPreview": 2,
+      "Images/Battle/Produce": 24370,
+      "Images/Battle/Maps": 1700,
+      "Images/SD/EGO": 1227,
+      "Images/EGO/CG": 158,
+      "Images/Status": 1532,
+      "Images/Battle/Skill": 2498,
+      "Images/Story/StandingSprite": 136,
+      "Images/Gacha": 120,
+      "Images/Story/Backgrounds": 377,
+      "Images/Story/Portrait": 340,
+      "Images/Notice": 62,
+      "Images/Dungeon": 124,
+      "Video/EGO": 21,
+      "Images/Unit/PassiveBanner": 78,
+      "Images/EGO/PassiveBanner": 64,
+      "Images/SD/Abnormality": 6348,
+      "Images/Sprites": 34,
+      "Images/SD/Other": 2890,
+      "Images/EGOGift": 90,
+      "Images/UI/MainUI": 100,
+      "Images/Story/CG": 259,
+      "Images/UI/UserInfoEffect": 136,
+      "Images/Prefab/Other": 17,
+      "Images/DUI": 1009,
+      "Images/UI/Configs": 23,
+      "Images/SD/AddOn": 240,
+      "Images/StageMap": 118,
+      "Unclassified": 12,
+      "Images/Story/Effects": 13,
+      "Images/SD/Animation": 17,
+      "Images/Story/Spine": 152,
+      "Images/Battle/Other": 8,
+      "Images/Story/StandingModel": 457,
+      "Images/ScriptableObjects": 4
+    }
+  },
+  "filename_rules": [
+    {
+      "regex": "(?:^|[/_ .-])(?:bgm|music)(?:$|[/_ .-]|\\d)",
+      "kinds": [
+        "audio"
+      ],
+      "category": "Audio/BGM"
+    },
+    {
+      "regex": "(?:^|[/_ .-])(?:voice|vo|dialogue)(?:$|[/_ .-]|\\d)",
+      "kinds": [
+        "audio"
+      ],
+      "category": "Audio/Voice"
+    },
+    {
+      "regex": "(?:^|[/_ .-])(?:sfx|se|soundeffect)(?:$|[/_ .-]|\\d)",
+      "kinds": [
+        "audio"
+      ],
+      "category": "Audio/SFX"
+    },
+    {
+      "regex": "(?:^|[/_ .-])(?:ego[_ -]?gift)(?:$|[/_ .-]|\\d)",
+      "kinds": [
+        "image"
+      ],
+      "category": "Images/EGOGift"
+    },
+    {
+      "regex": "(?:^|[/_ .-])(?:skill[_ -]?icon)(?:$|[/_ .-]|\\d)",
+      "kinds": [
+        "image"
+      ],
+      "category": "Images/SkillIcon"
+    },
+    {
+      "regex": "(?:^|[/_ .-])(?:story[_ -]?cg)(?:$|[/_ .-]|\\d)",
+      "kinds": [
+        "image"
+      ],
+      "category": "Images/Story/CG"
+    }
+  ],
+  "filename_rules_note": "Heuristic fallback only; audio not validated against original sample."
+}

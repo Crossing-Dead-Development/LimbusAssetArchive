@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.4" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
+  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.6" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
     <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeMessage)" IgnoreLanguage="yes" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="AppIcon.ico" SourceFile="app\icon.ico" />
@@ -844,6 +844,12 @@
           <Component Id="Cb77bb174ccf05b6a4f2538fb" Guid="daa52f1e-c927-5dfa-be15-958c3d8c7de7" Bitness="always64">
             <File Id="Fb77bb174ccf05b6a4f2538fb" Source="app\native.py" KeyPath="yes" />
           </Component>
+          <Component Id="CClassification0" Guid="a3e6a65f-9f60-5410-81d5-2216ac05d3b3" Bitness="always64">
+            <File Id="FClassification0" Source="app\classification.py" KeyPath="yes" />
+          </Component>
+          <Component Id="CClassification1" Guid="8b9cba87-2a9e-5a3c-95e9-13a95c7d4cf9" Bitness="always64">
+            <File Id="FClassification1" Source="app\classification-default.json" KeyPath="yes" />
+          </Component>
           <Component Id="CLimbusLogoTheme" Guid="c41bd1a3-85db-549f-bead-9220b64d0c30" Bitness="always64">
             <File Id="FLimbusLogoTheme" Source="app\limbus-logo.png" KeyPath="yes" />
           </Component>
@@ -1125,6 +1131,8 @@
       <ComponentRef Id="C0c35be0c5732bb4ec19d258f" />
       <ComponentRef Id="C66509b1230e91c8add4623b0" />
       <ComponentRef Id="C760a78193c3801a99a7944a6" />
+      <ComponentRef Id="CClassification0" />
+      <ComponentRef Id="CClassification1" />
       <ComponentRef Id="CLimbusLogoTheme" />
     </Feature>
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />

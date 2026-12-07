@@ -20,6 +20,10 @@ library with a built-in preview.
 - SHA-256 de-duplication into a SQLite library (`archive.sqlite3`) that keeps
   every original name and source as an alias
 - Incremental runs: unchanged batches are skipped by fingerprint
+- Classification by original Unity container path (filename fallback) into
+  `media/Images`, `media/Video`, `media/Audio`, `media/Unclassified`;
+  user-editable rules (`classification-rules.json`) and in-place reclassification
+  of an existing library
 - Test mode (sample batch), stop/resume, per-run logs and XML asset lists
 - Bilingual UI (繁體中文 / English), native Win32 interface, preview with paging
   and "save asset as"
@@ -40,6 +44,8 @@ The installer is unsigned and needs administrator rights.
 |---|---|
 | `app/archive_core.py` | Extraction pipeline, SQLite library, queries |
 | `app/native.py` | Native Win32 UI (ctypes) |
+| `app/classification.py` | Container-path / filename classifier and XML metadata index |
+| `app/classification-default.json` | Built-in default classification rules |
 | `app/Debug-Start.cmd` | Start with a console for diagnostics |
 | `launcher/` | Go source for `LimbusAssetArchive.exe` (starts `pythonw native.py`) |
 | `Installer.wxs`, `installer/` | WiX 5 installer project and localisation |
@@ -63,7 +69,7 @@ The simplest way to get identical payloads is an administrative extract of a
 released MSI:
 
 ```powershell
-msiexec /a LimbusAssetArchive-0.3.4-en-US-x64.msi TARGETDIR=C:\lae-extract /qn
+msiexec /a LimbusAssetArchive-0.3.6-en-US-x64.msi TARGETDIR=C:\lae-extract /qn
 ```
 
 Then copy the extracted program files into `app/`.

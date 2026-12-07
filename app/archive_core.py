@@ -1,17 +1,20 @@
 """Limbus Asset Archive: local-only orchestration and media preview."""
 import csv, hashlib, json, os, re, secrets, shutil, sqlite3, struct, subprocess, sys, threading, time, uuid
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
 BASE=Path(__file__).resolve().parent
 os.environ['DOTNET_ROOT']=str(BASE/'runtime')
 os.environ['DOTNET_ROOT_X64']=str(BASE/'runtime')
 CONFIG=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'CrossingDead'/'LimbusAssetArchive'/'config.json'
-VERSION='0.3.4'
+VERSION='0.3.6'
+from classification import Classifier, metadata_index, lookup, LogIndexes, safe_segment
 
 PNG=b'\x89PNG\r\n\x1a\n'
 AUDIO={'.wav','.ogg','.mp3','.m4a','.flac','.aac','.opus'}
 VIDEO={'.mp4','.webm','.mov','.m4v','.avi','.mkv','.ogv','.mpeg','.mpg','.wmv'}
 STATE={'running':False,'message':'Ready / 就緒','done':0,'total':0,'errors':0,'added':0,'logs':[]}
-LOCK=threading.RLock(); STOP=threading.Event(); PROC=None; LIB=None
+LOCK=threading.RLock(); STOP=threading.Event(); PROCS=set(); LIB=None
 
 def update(**kw):
     with LOCK: STATE.update(kw)
@@ -28,13 +31,31 @@ def digest(p):
     return h.hexdigest()
 def inside(p,root):
     return p==root or root in p.parents
+class ArchiveConnection(sqlite3.Connection):
+    def __exit__(self,*exc):
+        try:return super().__exit__(*exc)
+        finally:self.close()
+
 def connect(root):
-    db=sqlite3.connect(root/'archive.sqlite3',timeout=30)
+    db=sqlite3.connect(root/'archive.sqlite3',timeout=30,factory=ArchiveConnection)
     db.execute('PRAGMA journal_mode=WAL'); db.execute('PRAGMA foreign_keys=ON')
     db.executescript('''CREATE TABLE IF NOT EXISTS assets(hash TEXT PRIMARY KEY, path TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, bytes INTEGER, width INTEGER, height INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS aliases(hash TEXT REFERENCES assets(hash), name TEXT, origin TEXT, run TEXT, UNIQUE(hash,name,origin));
     CREATE TABLE IF NOT EXISTS jobs(key TEXT PRIMARY KEY, fingerprint TEXT, completed TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE INDEX IF NOT EXISTS aliases_hash ON aliases(hash); CREATE INDEX IF NOT EXISTS assets_kind ON assets(kind);''')
+    CREATE INDEX IF NOT EXISTS aliases_hash ON aliases(hash); CREATE INDEX IF NOT EXISTS assets_kind ON assets(kind);
+    CREATE INDEX IF NOT EXISTS assets_name_hash ON assets(name,hash); CREATE INDEX IF NOT EXISTS assets_kind_name_hash ON assets(kind,name,hash);''')
+    # Existing libraries migrate in-place; old hashes/jobs remain unchanged.
+    db.execute('BEGIN IMMEDIATE')
+    for table, columns in {
+        'assets':{'category':"TEXT NOT NULL DEFAULT 'Unclassified'"},
+        'aliases':{'category':"TEXT NOT NULL DEFAULT 'Unclassified'",'container':"TEXT NOT NULL DEFAULT ''",'asset_type':"TEXT NOT NULL DEFAULT ''",'path_id':"TEXT NOT NULL DEFAULT ''",'source':"TEXT NOT NULL DEFAULT ''"}
+    }.items():
+        existing={r[1] for r in db.execute('PRAGMA table_info('+table+')')}
+        for name,definition in columns.items():
+            if name not in existing:db.execute(f'ALTER TABLE {table} ADD COLUMN {name} {definition}')
+    db.execute('CREATE INDEX IF NOT EXISTS assets_category_name ON assets(category,name,hash)')
+    db.execute('CREATE INDEX IF NOT EXISTS aliases_category_hash ON aliases(category,hash)')
+    db.commit()
     return db
 
 def media_info(p):
@@ -52,44 +73,165 @@ def media_info(p):
 
 def safe_name(s):
     return re.sub(r'[<>:"/\\|?*\x00-\x1f]','_',s).strip(' .')[:64] or 'asset'
-def ingest(db,root,folder,origin,run):
+def rules_path():
+    target=CONFIG.with_name('classification-rules.json')
+    if not target.exists():
+        target.parent.mkdir(parents=True,exist_ok=True)
+        shutil.copyfile(BASE/'classification-default.json',target)
+    return target
+
+def load_classifier():
+    return Classifier(json.loads(rules_path().read_text(encoding='utf-8-sig')))
+
+def classified_rel(root,kind,filename,sha,ext,category,suffix,enabled=True):
+    name=safe_segment(Path(filename).stem)+'__'+sha+ext
+    if not enabled:return f'media/{kind}/{sha[:2]}/{name}'
+    rel='/'.join(x for x in ('media',category,suffix,name) if x)
+    # Guard classic Windows path limits (GDI+ also has path restrictions).
+    if len(str(root/rel))>=245:rel=f'media/{category}/{sha[:2]}/{name}'
+    if len(str(root/rel))>=245:rel=f'media/{category}/{sha[:2]}/{sha}{ext}'
+    if len(str(root/rel))>=245:rel=f'media/{category.split("/")[0]}/{sha[:2]}/{sha}{ext}'
+    return rel
+
+def checked_path(root,rel):
+    p=root/rel
+    if not inside(p.resolve(),root.resolve()):raise ValueError('Unsafe archive path / 不安全的素材路徑')
+    return p
+
+def store_file(src,dest,sha,link=False):
+    if dest.exists():
+        # Recovery after an interrupted migration: never replace unrelated files.
+        if digest(dest)!=sha:raise ValueError('Destination hash mismatch / 目的地雜湊不符：'+str(dest))
+        return
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    if link:
+        try:os.link(src,dest);return
+        except OSError:pass
+    temp=dest.with_name(dest.name+'.tmp-'+uuid.uuid4().hex[:8])
+    try:
+        shutil.copyfile(src,temp);os.replace(temp,dest)
+    finally:
+        if temp.exists():temp.unlink()
+
+def ingest(db,root,folder,origin,run,move=False,classifier=None,enabled=True,index=None):
+    classifier=classifier or load_classifier()
+    if index is None:index=metadata_index(folder.rglob('*.xml'))
     n=0; rejected=0
     for p in folder.rglob('*'):
+        if STOP.is_set():break
         if not p.is_file() or p.is_symlink():continue
         try:
             m=media_info(p)
             if not m:
                 if p.suffix.lower() in {'.dat','.tex','.png','.jpg','.tga','.bmp','.fsb'}:rejected+=1; log(f'Unconverted / 未知格式：{p.name}')
                 continue
-            kind,ext,w,h=m; sha=digest(p); existing=db.execute('SELECT path FROM assets WHERE hash=?',(sha,)).fetchone()
-            rel=existing[0] if existing else f'media/{kind}/{sha[:2]}/{safe_name(p.stem)}__{sha}{ext}'
-            dest=root/rel
+            kind,ext,w,h=m; size=p.stat().st_size; sha=digest(p)
+            exported=p.relative_to(folder).as_posix()
+            meta=lookup(index,exported,kind)
+            cat,suffix=classifier.classify(kind,p.stem,meta.get('Container',''),meta.get('Type',''),exported+' / '+origin if kind=='audio' else exported)
+            existing=db.execute('SELECT path FROM assets WHERE hash=?',(sha,)).fetchone()
+            rel=existing[0] if existing else classified_rel(root,kind,p.name,sha,ext,cat,suffix,enabled)
+            dest=checked_path(root,rel)
             if not dest.exists():
-                dest.parent.mkdir(parents=True,exist_ok=True); temp=dest.with_suffix(dest.suffix+'.tmp'); shutil.copyfile(p,temp); os.replace(temp,dest)
+                # Same-volume hardlink avoids a second copy while keeping work output
+                # until the database transaction commits.
+                store_file(p,dest,sha,link=move)
             if not existing:
-                db.execute('INSERT INTO assets(hash,path,name,kind,bytes,width,height) VALUES(?,?,?,?,?,?,?)',(sha,rel,p.stem+ext,kind,p.stat().st_size,w,h)); n+=1
-            db.execute('INSERT OR IGNORE INTO aliases(hash,name,origin,run) VALUES(?,?,?,?)',(sha,p.relative_to(folder).as_posix(),origin,run))
+                db.execute('INSERT INTO assets(hash,path,name,kind,bytes,width,height,category) VALUES(?,?,?,?,?,?,?,?)',(sha,rel,p.stem+ext,kind,size,w,h,cat)); n+=1
+            db.execute("""INSERT INTO aliases(hash,name,origin,run,category,container,asset_type,path_id,source)
+                VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(hash,name,origin) DO UPDATE SET
+                category=excluded.category,container=CASE WHEN excluded.container<>'' THEN excluded.container ELSE aliases.container END,
+                asset_type=CASE WHEN excluded.asset_type<>'' THEN excluded.asset_type ELSE aliases.asset_type END,
+                path_id=CASE WHEN excluded.path_id<>'' THEN excluded.path_id ELSE aliases.path_id END,
+                source=CASE WHEN excluded.source<>'' THEN excluded.source ELSE aliases.source END""",
+                (sha,exported,origin,run,cat,meta.get('Container',''),meta.get('Type',''),meta.get('PathID',''),meta.get('Source','')))
         except (OSError,ValueError) as e:rejected+=1;log(f'Index failed / 索引失敗 {p}: {e}')
     db.commit()
     with LOCK:STATE['added']+=n
     return n,rejected
 
+def reclassify(root,classifier=None):
+    """Reclassify old assets using saved aliases and batch XML, no game extraction."""
+    classifier=classifier or load_classifier()
+    indexes=LogIndexes(root)
+    # Copy/link first, commit updated paths, then remove old files. If interrupted
+    # between steps, an extra copy may remain, but indexed content remains readable.
+    with connect(root) as db:
+        total=db.execute('SELECT count(*) FROM assets').fetchone()[0]
+        update(total=total)
+        last=0;done=0;moved=0;errors=0
+        while not STOP.is_set():
+            rows=db.execute('SELECT rowid,hash,path,name,kind FROM assets WHERE rowid>? ORDER BY rowid LIMIT 200',(last,)).fetchall()
+            if not rows:break
+            cleanup=[]
+            for rowid,sha,oldrel,name,kind in rows:
+                if STOP.is_set():break
+                last=rowid
+                try:
+                    aliases=db.execute('SELECT rowid,name,origin,run,container,asset_type,path_id,source FROM aliases WHERE hash=? ORDER BY rowid',(sha,)).fetchall()
+                    choices=[]
+                    for aid,exported,origin,run,container,typ,pid,source in aliases:
+                        if not container:
+                            meta=lookup(indexes.for_alias(run,origin),exported,kind)
+                            container=meta.get('Container','');typ=meta.get('Type','') or typ;pid=meta.get('PathID','') or pid;source=meta.get('Source','') or source
+                        cat,suffix=classifier.classify(kind,Path(exported).stem,container,typ,exported+' / '+origin if kind=='audio' else exported)
+                        choices.append((cat,suffix,bool(container)))
+                        db.execute('UPDATE aliases SET category=?,container=?,asset_type=?,path_id=?,source=? WHERE rowid=?',(cat,container,typ,pid,source,aid))
+                    # Prefer a matching actual container over a filename guess.
+                    choices.sort(key=lambda x:(x[0].startswith('Unclassified'),not x[2]))
+                    cat,suffix,_=choices[0] if choices else (*classifier.classify(kind,name),False)
+                    old=checked_path(root,oldrel)
+                    rel=classified_rel(root,kind,name,sha,old.suffix,cat,suffix)
+                    dest=checked_path(root,rel)
+                    if old!=dest:
+                        store_file(old,dest,sha,link=True)
+                        cleanup.append((old,dest));moved+=1
+                    elif not old.is_file():raise OSError('Missing asset: '+str(old))
+                    db.execute('UPDATE assets SET path=?,category=? WHERE hash=?',(rel,cat,sha))
+                except (OSError,ValueError) as e:
+                    errors+=1;log(f'Reclassify failed / 重新分類失敗 {name}: {e}')
+                done+=1
+            db.commit()
+            for old,dest in cleanup:
+                # Only remove an old path after its new path is committed.
+                try:
+                    if old.exists() and dest.exists():old.unlink()
+                except OSError as e:
+                    log(f'Old copy retained / 保留舊檔：{old}: {e}')
+            update(done=done,added=moved,errors=errors,message=f'{done}/{total}')
+        update(message='Stopped / 已停止' if STOP.is_set() else 'Classification finished with warnings / 分類完成（有錯誤）' if errors else 'Classification finished / 分類完成')
+    log(f'Classification / 分類: {done}/{total}, moved / 移動 {moved}, errors / 錯誤 {errors}')
+
 def execute(args,logfile):
-    global PROC
     log('Running / 執行：'+subprocess.list2cmdline([str(x) for x in args]))
-    errors=False
-    with logfile.open('a',encoding='utf-8') as f:
+    errors=False;pending=[];last=time.monotonic()
+    with logfile.open('a',encoding='utf-8',buffering=65536) as f:
         with LOCK:
             if STOP.is_set():return -1,True
-            PROC=subprocess.Popen([str(x) for x in args],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding='utf-8',errors='replace',cwd=str(Path(args[0]).parent) if Path(args[0]).is_absolute() else str(BASE),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            proc=subprocess.Popen([str(x) for x in args],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,encoding='utf-8',errors='replace',cwd=str(Path(args[0]).parent) if Path(args[0]).is_absolute() else str(BASE),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            PROCS.add(proc)
         try:
-            for line in PROC.stdout:
-                f.write(line);f.flush();log(line)
+            for line in proc.stdout:
+                f.write(line);s=line.strip()
+                if s:pending.append(s)
+                if len(pending)>=32 or time.monotonic()-last>=0.2:
+                    with LOCK:STATE['logs']=(STATE['logs']+pending)[-200:]
+                    pending=[];last=time.monotonic()
                 if re.search(r'\b(error|exception|failed|failure)\b',line,re.I) and not re.search(r'\b0\s+(errors?|failed)\b|\b(errors?|failed)\s*[:=]\s*0\b',line,re.I):errors=True
-            rc=PROC.wait()
+            rc=proc.wait()
         finally:
-            with LOCK:PROC=None
+            with LOCK:
+                STATE['logs']=(STATE['logs']+pending)[-200:]
+                PROCS.discard(proc)
     return rc,errors
+
+def cancel():
+    STOP.set()
+    with LOCK:
+        for proc in list(PROCS):
+            if proc.poll() is None:
+                try:proc.terminate()
+                except OSError:pass
 
 def backend(value,default):
     p=Path(os.path.expandvars(value)).expanduser() if value else BASE/'tools'
@@ -119,6 +261,7 @@ def validate(c):
     c=dict(c);c['unity']=str(c.get('unity','6000.3.12f1')).strip()
     if not re.fullmatch(r'\d+\.\d+\.\d+[abfp]\d+',c['unity']):raise ValueError('Invalid Unity version / Unity 版本格式不正確')
     for k in ['images','video','audio','banks','disk','force','test','cache_batch']:c[k]=bool(c.get(k))
+    c['fast']=bool(c.get('fast',True));c['classify']=bool(c.get('classify',True))
     c['tasks']=max(1,min(int(c.get('tasks',2)),os.cpu_count() or 1));c['batch']=max(1,min(int(c.get('batch',64)),256))
     if not any(c[k] for k in ['images','video','audio','banks']):raise ValueError('Select at least one asset type / 至少選擇一種資源')
     if not str(c.get('output','')).strip():raise ValueError('Select output folder / 請輸入輸出資料夾')
@@ -135,11 +278,22 @@ def validate(c):
     vgm=backend(c.get('vgm',''),'vgmstream-cli.exe') if c['banks'] else None
     return c,root,sources,exe,vgm
 
+def available_memory():
+    if os.name!='nt':return 0
+    try:
+        import ctypes
+        class MS(ctypes.Structure):
+            _fields_=[('length',ctypes.c_uint32),('load',ctypes.c_uint32)]+[(name,ctypes.c_uint64) for name in ('total','avail','page_total','page_avail','virtual_total','virtual_avail','extended')]
+        st=MS();st.length=ctypes.sizeof(st)
+        return st.avail if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)) else 0
+    except Exception:return 0
+
 def worker(c,root,sources,exe,vgm):
     global LIB
     run=time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]; logdir=root/'logs'/run; logdir.mkdir(parents=True,exist_ok=True)
     scratch=root/'_work'/run;scratch.mkdir(parents=True,exist_ok=True)
     try:
+        classifier=load_classifier()
         with connect(root) as db:
             jobs=[];unity_cfg=json.dumps({k:c[k] for k in ['unity','images','video','audio','cache_batch','batch']},sort_keys=True)
             if exe:unity_cfg+=str(exe)+str(exe.stat().st_mtime_ns)
@@ -175,45 +329,76 @@ def worker(c,root,sources,exe,vgm):
                         sample.append(j)
                 jobs=sample
             update(total=len(jobs));log(f'{len(jobs)} batches / 共 {len(jobs)} 個工作批次。')
-            for idx,(kind,src,files,key,cfg) in enumerate(jobs,1):
-                if STOP.is_set():break
-                update(message=f'{kind} {idx}/{len(jobs)}',done=idx-1)
-                work=scratch/f'{idx:05d}';out=work/'out';cache=work/'temp';out.mkdir(parents=True);cache.mkdir()
+            # Preserve stable batch identities and old fingerprints. Only execution scheduling changes.
+            writer=threading.Lock()
+            cpus=os.cpu_count() or 1
+            fast=c.get('fast',True) and not c['test']
+            unity_workers=1
+            # Avoid running several memory-intensive Unity parsers on low-RAM systems.
+            if fast and cpus>=8 and c['disk'] and available_memory()>=12*1024**3:
+                unity_workers=2
+            bank_workers=2 if fast and cpus>=4 else 1
+            opts=dict(c)
+            opts['tasks']=max(1,min(8,cpus//unity_workers)) if fast else min(2,cpus)
+            if fast:log(f'Fast / 高速: Unity {unity_workers} × {opts["tasks"]} threads; FMOD {bank_workers}')
+            def process(entry):
+                idx,(kind,src,files,key,cfg)=entry
+                if STOP.is_set():return
+                work=scratch/f'{idx:05d}';out=work/'out';cache=work/'temp'
                 try:
-                    fp=fingerprint(files,cfg); old=db.execute('SELECT fingerprint FROM jobs WHERE key=?',(key,)).fetchone()
+                    fp=fingerprint(files,cfg)
+                    with writer,connect(root) as local:
+                        old=local.execute('SELECT fingerprint FROM jobs WHERE key=?',(key,)).fetchone()
                     if old and old[0]==fp and not c['force'] and not c['test']:
-                        log(f'Skipping unchanged batch / 跳過未變更批次 {idx}');continue
+                        log(f'Skipping unchanged batch / 跳過未變更批次 {idx}');return
+                    if STOP.is_set():return
+                    out.mkdir(parents=True);cache.mkdir()
                     origin=str(src)
                     if kind=='cache':
                         stage=work/'input';stage.mkdir();mapping={}
                         for p in files:
-                            if STOP.is_set():break
+                            if STOP.is_set():return
                             name=hashlib.sha256(str(p.relative_to(src)).encode()).hexdigest()+'.bundle';dest=stage/name
                             try:os.link(p,dest)
                             except OSError:shutil.copyfile(p,dest)
                             mapping[name]=str(p)
                         (logdir/f'{idx:05d}-sources.json').write_text(json.dumps(mapping,ensure_ascii=False,indent=2),encoding='utf-8');origin=f'{src} | batch {run}/{idx:05d}';source=stage
                     else:source=src
-                    if STOP.is_set():break
+                    if STOP.is_set():return
                     if kind=='bank':args=[str(vgm),'-i','-S','0','-o',str(out/(safe_name(src.stem)+'_?04s.wav')),str(src)]
-                    else:args=command_unity(exe,source,out,cache,c)
+                    else:args=command_unity(exe,source,out,cache,opts)
                     rc,err=execute(args,logdir/f'{idx:05d}.log')
-                    if STOP.is_set():break
-                    # Preserve backend XML asset-list sidecars for source / PathID auditing.
+                    if STOP.is_set():return
                     for x in out.rglob('*.xml'):
                         dest=logdir/f'{idx:05d}-{safe_name(x.stem)}.xml';shutil.copyfile(x,dest)
-                    n,rejected=ingest(db,root,out,origin,run)
+                    index=metadata_index(out.rglob('*.xml'))
+                    with writer,connect(root) as local:
+                        if STOP.is_set():return
+                        n,rejected=ingest(local,root,out,origin,run,move=True,classifier=classifier,enabled=c.get('classify',True),index=index)
+                        if not (rc or err or rejected) and not c['test'] and not STOP.is_set():
+                            local.execute('INSERT OR REPLACE INTO jobs(key,fingerprint) VALUES(?,?)',(key,fp));local.commit()
                     if rc or err or rejected:
                         with LOCK:STATE['errors']+=1
                         log(f'Batch {idx}: errors/unconverted items (exit={rc}); successful output retained, retry next time. / 有錯誤，保留成功結果。')
-                    elif not c['test']:
-                        db.execute('INSERT OR REPLACE INTO jobs(key,fingerprint) VALUES(?,?)',(key,fp));db.commit()
                     log(f'Batch {idx}: {n} unique assets added / 新增 {n} 個素材')
                 except Exception as e:
                     with LOCK:STATE['errors']+=1
                     log(f'Batch {idx} failed / 批次失敗：{e}')
                 finally:
-                    shutil.rmtree(work,ignore_errors=True);update(done=idx)
+                    shutil.rmtree(work,ignore_errors=True)
+                    with LOCK:
+                        STATE['done']+=1
+                        STATE['message']=f"{STATE['done']}/{len(jobs)}"
+            entries=list(enumerate(jobs,1))
+            if fast:
+                # Separate lanes keep long Unity operations from blocking FMOD extraction.
+                with ThreadPoolExecutor(max_workers=unity_workers) as unity_pool, ThreadPoolExecutor(max_workers=bank_workers) as bank_pool:
+                    futures=[(bank_pool if entry[1][0]=='bank' else unity_pool).submit(process,entry) for entry in entries]
+                    for future in as_completed(futures):future.result()
+            else:
+                for entry in entries:
+                    if STOP.is_set():break
+                    process(entry)
             update(message='Stopped / 已停止' if STOP.is_set() else 'Finished with warnings / 完成（請檢查錯誤與日誌）' if STATE['errors'] else 'Finished / 完成')
     except Exception as e:log(f'Job failed / 工作失敗：{e}');update(message='Failed / 失敗',errors=STATE['errors']+1)
     finally:
@@ -224,7 +409,7 @@ def default_config():
     for drive in [Path(os.environ.get('ProgramFiles(x86)','C:/Program Files (x86)'))/'Steam',Path('D:/SteamLibrary'),Path('E:/SteamLibrary'),Path('C:/SteamLibrary')]:
         p=drive/'steamapps/common/Limbus Company'
         if p.is_dir():game=str(p);break
-    c=dict(cache=str(cache) if cache.exists() else '',game=game,output=str(home/'LimbusAssetArchive'),studio='',vgm='',unity='6000.3.12f1',images=True,video=True,audio=True,banks=True,disk=True,force=False,test=True,cache_batch=True,tasks=2,batch=64)
+    c=dict(cache=str(cache) if cache.exists() else '',game=game,output=str(home/'LimbusAssetArchive'),studio='',vgm='',unity='6000.3.12f1',images=True,video=True,audio=True,banks=True,disk=True,force=False,test=True,cache_batch=True,tasks=2,batch=64,fast=True,classify=True)
     try:c.update(json.loads(CONFIG.read_text(encoding='utf-8')))
     except (OSError,ValueError):pass
     return c
@@ -235,14 +420,35 @@ def library(root):
     if not (p/'archive.sqlite3').is_file():raise ValueError('No archive database found / 此資料夾尚未建立素材庫，請先執行提取。')
     LIB=p;return p
 
-def query_assets(root,q,kind,page,limit):
-    with connect(root) as db:
+def query_assets(root,q,kind,page,limit,category=''):
+    with closing(sqlite3.connect((root/'archive.sqlite3').resolve().as_uri()+'?mode=ro',uri=True,timeout=10)) as db:
         db.row_factory=sqlite3.Row
+        db.execute('BEGIN')
         sql=' FROM assets a WHERE 1=1';args=[]
         if kind in {'image','audio','video'}:sql+=' AND kind=?';args.append(kind)
+        if category:
+            cond="(category=? OR substr(category,1,?)=?)"
+            values=[category,len(category)+1,category+'/']
+            sql+=' AND ('+cond+' OR EXISTS(SELECT 1 FROM aliases c WHERE c.hash=a.hash AND '+cond+'))'
+            args+=values+values
         if q:
-            sql+=' AND (a.name LIKE ? OR a.hash LIKE ? OR EXISTS(SELECT 1 FROM aliases b WHERE b.hash=a.hash AND (b.name LIKE ? OR b.origin LIKE ?)))';args.extend(['%'+q+'%']*4)
+            sql+=' AND (a.name LIKE ? OR a.hash LIKE ? OR a.category LIKE ? OR EXISTS(SELECT 1 FROM aliases b WHERE b.hash=a.hash AND (b.name LIKE ? OR b.origin LIKE ? OR b.container LIKE ? OR b.category LIKE ?)))';args.extend(['%'+q+'%']*7)
         total=db.execute('SELECT count(*)'+sql,args).fetchone()[0]
+        page=max(1,min(int(page),max(1,(total+limit-1)//limit)))
         rows=db.execute('SELECT a.*'+sql+' ORDER BY name,hash LIMIT ? OFFSET ?',args+[limit,(page-1)*limit]).fetchall()
-        return {'total':total,'root':str(root),'items':[dict(r) for r in rows]}
+        return {'total':total,'root':str(root),'page':page,'items':[dict(r) for r in rows]}
 
+
+def asset_aliases(root,sha):
+    with closing(sqlite3.connect((root/'archive.sqlite3').resolve().as_uri()+'?mode=ro',uri=True,timeout=10)) as db:
+        return db.execute("SELECT name,origin || CASE WHEN container<>'' THEN ' | ' || container || ' | ' || asset_type || ' | PathID ' || path_id || ' | ' || source ELSE '' END FROM aliases WHERE hash=? LIMIT 30",(sha,)).fetchall()
+
+def categories(root):
+    with closing(sqlite3.connect((root/'archive.sqlite3').resolve().as_uri()+'?mode=ro',uri=True,timeout=10)) as db:
+        vals=db.execute('SELECT category FROM assets UNION SELECT category FROM aliases').fetchall()
+    result=set()
+    for (v,) in vals:
+        if not v:continue
+        parts=v.split('/')
+        result.update('/'.join(parts[:i]) for i in range(1,len(parts)+1))
+    return sorted(result,key=str.casefold)

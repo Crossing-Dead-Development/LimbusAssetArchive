@@ -2,6 +2,9 @@
 """Native Win32 frontend. No HTTP, browser or WebView."""
 import ctypes as C, os, sys, math, json, threading, traceback, shutil
 from ctypes import wintypes as W
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+from queue import Queue, Empty
 from pathlib import Path
 
 # Keep one application instance per Windows session, including Debug-Start.
@@ -146,7 +149,7 @@ def rgb(h):
 BG=rgb('100b08'); SIDE=rgb('17100c'); PANEL=rgb('20150e'); INPUT=rgb('120c08')
 LINE=rgb('76502b'); GOLD=rgb('e8b84f'); LIGHT=rgb('f3e2bd'); MUTED=rgb('ba9d7a')
 BUTTON=rgb('322013'); ACTIVE=rgb('50351b'); DISABLED=rgb('292019')
-CHECKS=set(range(20,27)); checkstate={}; buttonids=set(); brushcache={}
+CHECKS=set(range(20,27))|{52,55}; checkstate={}; buttonids=set(); brushcache={}
 logo=P(); fonts={}; sectionrects=[]; client=(1144,741)
 def brush(color):
     if color not in brushcache:brushcache[color]=g.CreateSolidBrush(color)
@@ -177,7 +180,7 @@ api(u,'GetDlgCtrlID',C.c_int,[P]);api(u,'IsWindowEnabled',W.BOOL,[P])
 api(g,'SetTextColor',W.DWORD,[P,W.DWORD]);api(g,'SetBkColor',W.DWORD,[P,W.DWORD])
 api(g,'SetBkMode',C.c_int,[P,C.c_int]);api(g,'SelectObject',P,[P,P])
 api(g,'CreateFontW',P,[C.c_int]*5+[W.DWORD]*8+[W.LPCWSTR])
-api(u,'PostQuitMessage',None,[C.c_int])
+api(u,'PostQuitMessage',None,[C.c_int]);api(u,'GetFocus',P,[])
 try:
     ux=C.WinDLL('uxtheme');api(ux,'SetWindowTheme',L,[P,W.LPCWSTR,W.LPCWSTR])
 except OSError:ux=None
@@ -218,18 +221,20 @@ def layout():
         sectionrects=[(x,105,right,307),(x,319,right,432),(x,444,right,foot-10)]
         for i,j,k,y in [(10,11,12,144),(42,13,14,184)]:
             mv(i,x+16,y+4,150,25);mv(j,x+170,y,ww-270,30);mv(k,right-91,y,75,30)
-        mv(44,x+16,268,150,24);mv(17,x+170,264,220,30)
+        mv(44,x+16,268,150,24);mv(17,x+170,264,220,30);mv(55,x+405,264,ww-421,30)
         gap=8; cw=(ww-32-3*gap)//4
-        for idx,i in enumerate(range(20,27)):mv(i,x+16+(idx%4)*(cw+gap),353+(idx//4)*36,cw,30)
-        mv(28,x+16,477,176,34);mv(29,x+200,477,110,34)
+        for idx,i in enumerate([*range(20,27),52]):mv(i,x+16+(idx%4)*(cw+gap),353+(idx//4)*36,cw,30)
+        mv(28,x+16,477,176,34);mv(29,x+200,477,110,34);mv(56,x+320,477,180,34);mv(57,x+510,477,150,34)
         mv(27,x+16,522,ww-32,max(50,foot-548))
     elif mode=='preview':
-        sectionrects=[(x,105,right,218),(x,230,right,foot-10)]
+        sectionrects=[(x,105,right,254),(x,266,right,foot-10)]
         mv(46,x+16,144,68,25);mv(31,x+84,140,ww-390,30)
         mv(32,right-298,140,124,180);mv(30,right-165,140,149,30)
-        mv(33,x+16,264,96,30);mv(34,x+119,264,96,30);mv(40,x+226,268,ww-250,24)
+        mv(59,x+16,215,150,25);mv(58,x+170,211,ww-186,360)
+        mv(33,x+16,300,96,30);mv(34,x+119,300,96,30);mv(40,x+226,304,max(100,ww-420),24)
+        mv(53,right-184,300,68,30);mv(54,right-110,300,94,30)
         lw=int((ww-44)*.48); px=x+16+lw+12; pw=right-16-px
-        by=306; bottom=foot-24; bh=bottom-by
+        by=342; bottom=foot-24; bh=bottom-by
         mv(35,x+16,by,lw,bh)
         ph=max(85,int((bh-48)*.67))
         mv(50,px,by,pw,ph);mv(36,px,by+ph+8,pw,max(45,bh-ph-52))
@@ -237,6 +242,7 @@ def layout():
         for j,i in enumerate((37,38,39)):mv(i,px+j*(bw+6),bottom-34,bw,34)
     else:
         sectionrects=[(x,105,right,foot-10)]
+        mv(60,x+16,410,190,34);mv(61,x+220,410,190,34)
     mv(41,x+12,foot+4,ww-24,25)
     u.InvalidateRect(hw,None,True)
 def draw_shell(h):
@@ -250,7 +256,7 @@ def draw_shell(h):
             if not gp.GdipCreateFromHDC(dc,C.byref(gr)):
                 gp.GdipSetInterpolationMode(gr,7);gp.GdipDrawImageRectI(gr,logo,14,7,70,70);gp.GdipDeleteGraphics(gr)
         drawtext(dc,'LIMBUS ASSET ARCHIVE',(94,10,w-155,42),GOLD,25,700)
-        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v0.3.4',(96,45,w-155,69),MUTED,13)
+        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v0.3.6',(96,45,w-155,69),MUTED,13)
         drawtext(dc,tr('工作區','WORKSPACE'),(16,91,174,114),MUTED,12,700)
         drawtext(dc,tr('本機素材庫','LOCAL ARCHIVE'),(16,ht-99,174,ht-74),GOLD,13,700)
         drawtext(dc,'UNITY  6000.3',(16,ht-70,174,ht-48),MUTED,12)
@@ -264,10 +270,10 @@ def draw_shell(h):
             heading(450,'03  執行與日誌','03  RUN & LOG')
         elif mode=='preview':
             heading(111,'01  搜尋與素材庫','01  SEARCH & LIBRARY')
-            heading(235,'02  素材預覽  /  每頁 100 個','02  ASSET PREVIEW  /  100 PER PAGE')
+            heading(271,'02  素材預覽  /  每頁 100 個','02  ASSET PREVIEW  /  100 PER PAGE')
         else:
             heading(116,'關於此工具','ABOUT THIS TOOL')
-            drawtext(dc,'Limbus Asset Archive  /  v0.3.4',(x,160,end,196),LIGHT,23,700)
+            drawtext(dc,'Limbus Asset Archive  /  v0.3.6',(x,160,end,196),LIGHT,23,700)
             drawtext(dc,'跨越死亡 · Crossing Dead',(x,205,end,235),GOLD,18,700)
             lines=[tr('本機 Unity 資源解包與預覽工具。','Local Unity extraction and media preview tool.'),
                    tr('圖片 PNG、音訊及影片；原生桌面介面。','PNG, audio and video; native desktop interface.'),
@@ -275,7 +281,7 @@ def draw_shell(h):
                    tr('解包後端：AssetStudioMod CLI、vgmstream。','Extraction backends: AssetStudioMod CLI and vgmstream.')]
             for j,line in enumerate(lines):drawtext(dc,line,(x,255+36*j,end,285+36*j),LIGHT,14,400,0x10)
         if mode!='about':
-            for i in (11,13,15,17,27,31,32,35,36,50):
+            for i in (11,13,15,17,27,31,32,35,36,50,53):
                 if i in positions and groups[i] in ('all',mode) and i!=32:
                     a,b,c,d=positions[i];frame(dc,(a-1,b-1,a+c+1,b+d+1),LINE)
         rect(dc,(188,ht-43,w,ht),SIDE);rect(dc,(188,ht-43,w,ht-42),LINE)
@@ -291,6 +297,20 @@ def populate_filter(index=0):
         result=SM(combo,0x143,0,C.addressof(buf))  # CB_ADDSTRING
         if result<0:raise RuntimeError('Could not insert filter option: '+label)
     SM(combo,0x14e,max(0,min(3,index)),0)  # CB_SETCURSEL
+category_values=['']
+def populate_categories(values=None,keep=''):
+    global category_values
+    vals=['']+list(values if values is not None else category_values[1:])
+    if vals==category_values and SM(controls[58],0x147,0,0)>=0 and values is not None:return
+    category_values=vals
+    combo=controls[58];SM(combo,0x14b,0,0)
+    for label in [tr('全部分類','All categories')]+vals[1:]:
+        buf=C.create_unicode_buffer(label)
+        SM(combo,0x143,0,C.addressof(buf))
+    SM(combo,0x14e,vals.index(keep) if keep in vals else 0,0)
+def chosen_category():
+    i=SM(controls[58],0x147,0,0)
+    return category_values[i] if 0<=i<len(category_values) else ''
 def text(id): 
     h=controls[id]; b=C.create_unicode_buffer(u.GetWindowTextLengthW(h)+1);u.GetWindowTextW(h,b,len(b));return b.value
 def put(id,s):u.SetWindowTextW(controls[id],str(s))
@@ -349,9 +369,8 @@ def choose():
     selected=items[idx] if 0<=idx<len(items) else None
     if not selected:put(36,'');u.InvalidateRect(canvas,None,True);return
     p=root/selected['path']
-    with A.connect(root) as db:
-        aliases=db.execute('SELECT name,origin FROM aliases WHERE hash=? LIMIT 30',(selected['hash'],)).fetchall()
-    put(36,selected['name']+'\r\n'+str(p)+'\r\n'+f"{selected['width'] or '-'} × {selected['height'] or '-'} | {selected['bytes']:,} B"+'\r\nSHA-256: '+selected['hash']+'\r\n'+'\r\n'.join(f'{a} | {b}' for a,b in aliases))
+    aliases=A.asset_aliases(root,selected['hash'])
+    put(36,selected['name']+'\r\n'+selected.get('category','')+'\r\n'+str(p)+'\r\n'+f"{selected['width'] or '-'} × {selected['height'] or '-'} | {selected['bytes']:,} B"+'\r\nSHA-256: '+selected['hash']+'\r\n'+'\r\n'.join(f'{a} | {b}' for a,b in aliases))
     if selected['kind']=='image':
         rc=gp.GdipLoadImageFromFile(str(p),C.byref(image))
         if rc:put(36,text(36)+'\r\n'+tr('無法載入圖片','Could not load image'))
@@ -373,13 +392,13 @@ def play():
     if rc:
         b=C.create_unicode_buffer(512);mm.mciGetErrorStringW(rc,b,len(b));mm.mciSendStringW('close laa_media',None,0,None);msg(tr('Windows 媒體解碼器不支援此格式：','Windows media codec could not play this file: ')+b.value)
     else:playing=True
-def thumb(a):
+def render_thumb(a,source_root):
     bmp=P();gr=P();im=P();hb=P()
     try:
-        if gp.GdipCreateBitmapFromScan0(96,96,0,0x26200a,None,C.byref(bmp)):return -1
-        if gp.GdipGetImageGraphicsContext(bmp,C.byref(gr)):return -1
+        if gp.GdipCreateBitmapFromScan0(96,96,0,0x26200a,None,C.byref(bmp)):return None
+        if gp.GdipGetImageGraphicsContext(bmp,C.byref(gr)):return None
         gp.GdipGraphicsClear(gr,0xff21160f if a['kind']=='image' else 0xff50351b)
-        if a['kind']=='image' and not gp.GdipLoadImageFromFile(str(root/a['path']),C.byref(im)):
+        if a['kind']=='image' and not gp.GdipLoadImageFromFile(str(source_root/a['path']),C.byref(im)):
             iw=W.UINT();ih=W.UINT();gp.GdipGetImageWidth(im,C.byref(iw));gp.GdipGetImageHeight(im,C.byref(ih))
             if iw.value and ih.value:
                 f=min(94/iw.value,94/ih.value,1.0);ww=max(1,int(iw.value*f));hh=max(1,int(ih.value*f))
@@ -395,41 +414,150 @@ def thumb(a):
                     gp.GdipFillPolygonI(gr,ink,pts,3,0)
                 gp.GdipDeleteBrush(ink)
         gp.GdipDeleteGraphics(gr);gr=P()
-        if gp.GdipCreateHBITMAPFromBitmap(bmp,C.byref(hb),0xff21160f):return -1
-        return cc.ImageList_Add(thumbs,hb,None)
+        if gp.GdipCreateHBITMAPFromBitmap(bmp,C.byref(hb),0xff21160f):return None
+        result=hb.value;hb=P();return result
     finally:
         if hb.value:g.DeleteObject(hb)
         if im.value:gp.GdipDisposeImage(im)
         if gr.value:gp.GdipDeleteGraphics(gr)
         if bmp.value:gp.GdipDisposeImage(bmp)
-def refresh(reset=False):
-    global page,total,items,root,selected,thumbs,refreshing
-    if reset:page=1
-    p=Path(os.path.expandvars(text(15))).expanduser().resolve()
-    if not (p/'archive.sqlite3').is_file():
-        items=[];total=0;root=None
-    else:
-        root=p;kind=['','image','audio','video'][max(0,min(3,SM(controls[32],0x147,0,0)))]
-        data=A.query_assets(root,text(31),kind,page,100);total=data['total'];maxpage=max(1,math.ceil(total/100))
-        if page>maxpage:page=maxpage;data=A.query_assets(root,text(31),kind,page,100)
-        items=data['items']
-    stop_media();selected=None;put(36,'');refreshing=True
-    lv=controls[35];SM(lv,0xb,0,0)
+# Background database queries and thumbnail decoding; only UI thread changes controls.
+preview_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='preview')
+preview_queue=Queue()
+preview_generation=0
+preview_cache=OrderedDict()
+preview_initialized=set()
+preview_closed=False
+
+def cache_key(a,p):
+    return (str(p),a['hash']) if a['kind']=='image' else ('icon',a['kind'])
+
+def page_status(loading=False):
+    put(40,(tr('載入中…','Loading…')+'  ' if loading else '')+f'{page} / {max(1,math.ceil(total/100))} | {total:,} '+tr('個素材','assets'))
+    put(53,str(page))
+    u.EnableWindow(controls[33],page>1)
+    u.EnableWindow(controls[34],page*100<total)
+
+def clear_list():
+    global thumbs,refreshing
+    refreshing=True;lv=controls[35]
+    SM(lv,0xb,0,0)
     try:
         SM(lv,0x1009,0,0)
         new=cc.ImageList_Create(96,96,0x20,100,10)
         SM(lv,0x1003,0,new or 0)
         if thumbs:cc.ImageList_Destroy(thumbs)
         thumbs=new
+    finally:
+        SM(lv,0xb,1,0);u.InvalidateRect(lv,None,True);refreshing=False
+
+def load_page(gen,p,q,kind,requested,category):
+    if gen!=preview_generation or preview_closed:return
+    try:
+        if not (p/'archive.sqlite3').is_file():
+            data={'items':[],'total':0,'page':1,'categories':[]};p=None
+        else:
+            if p not in preview_initialized:
+                with A.connect(p):pass
+                preview_initialized.add(p)
+            data=A.query_assets(p,q,kind,requested,100,category)
+            data['categories']=A.categories(p)
+        if gen==preview_generation and not preview_closed:preview_queue.put(('page',gen,p,data))
+    except Exception as e:
+        if gen==preview_generation and not preview_closed:preview_queue.put(('error',gen,str(e)))
+
+def load_thumbs(gen,p,pending):
+    # One decoder at a time: avoids memory spikes from several large PNGs.
+    for indices,a,key in pending:
+        if gen!=preview_generation or preview_closed:return
+        try:hb=render_thumb(a,p)
+        except Exception:hb=None
+        if hb:
+            if gen!=preview_generation or preview_closed:g.DeleteObject(hb);return
+            preview_queue.put(('thumb',gen,indices,key,hb))
+
+def apply_page(p,data,gen):
+    global root,items,total,page,refreshing
+    root=p;items=data['items'];total=data['total'];page=data['page']
+    previous=chosen_category();populate_categories(data['categories'],previous)
+    if previous and previous not in category_values:
+        refresh(True);return
+    lv=controls[35];pending={};refreshing=True
+    SM(lv,0xb,0,0)
+    try:
         for i,a in enumerate(items):
-            ix=thumb(a) if thumbs else -1
+            key=cache_key(a,p);ix=-1
+            if key in preview_cache:
+                preview_cache.move_to_end(key)
+                if thumbs:ix=cc.ImageList_Add(thumbs,preview_cache[key],None)
+            else:
+                if key not in pending:pending[key]=([],a,key)
+                pending[key][0].append(i)
             lab=f"[{a['kind']}] {a['name']}"
             it=LVITEM();it.mask=3;it.iItem=i;it.pszText=lab;it.iImage=ix
             SM(lv,0x104d,0,C.addressof(it))
     finally:
         SM(lv,0xb,1,0);u.InvalidateRect(lv,None,True);refreshing=False
-    put(40,f'{page} / {max(1,math.ceil(total/100))}   |   {total:,} '+tr('個素材','assets'))
-    u.EnableWindow(33,page>1);u.EnableWindow(34,page*100<total)
+    page_status()
+    if pending:preview_pool.submit(load_thumbs,gen,p,list(pending.values()))
+
+def pump_preview():
+    for _ in range(16):
+        try:event=preview_queue.get_nowait()
+        except Empty:break
+        tag,gen,*payload=event
+        if gen!=preview_generation or preview_closed:
+            if tag=='thumb':g.DeleteObject(payload[-1])
+            continue
+        if tag=='page':apply_page(*payload,gen)
+        elif tag=='error':
+            page_status();msg(payload[0])
+        elif tag=='thumb':
+            indices,key,hb=payload
+            if key in preview_cache:
+                g.DeleteObject(hb);hb=preview_cache[key]
+            else:preview_cache[key]=hb
+            preview_cache.move_to_end(key)
+            while len(preview_cache)>400:
+                _,old=preview_cache.popitem(last=False);g.DeleteObject(old)
+            if thumbs:
+                ix=cc.ImageList_Add(thumbs,hb,None)
+                if ix>=0:
+                    for i in indices:
+                        if i>=len(items):continue
+                        it=LVITEM();it.mask=2;it.iItem=i;it.iImage=ix
+                        SM(controls[35],0x104c,0,C.addressof(it)) # LVM_SETITEMW
+    # ListView invalidates the individual item after changing its image.
+
+def refresh(reset=False):
+    global page,total,items,root,selected,preview_generation
+    if reset:page=1;total=0
+    preview_generation+=1
+    gen=preview_generation
+    p=Path(os.path.expandvars(text(15))).expanduser().resolve()
+    kind=['','image','audio','video'][max(0,min(3,SM(controls[32],0x147,0,0)))]
+    q=text(31)
+    stop_media();selected=None;items=[];root=None;put(36,'')
+    clear_list();page_status(True)
+    preview_pool.submit(load_page,gen,p,q,kind,page,chosen_category())
+
+def jump_page():
+    global page
+    try:page=max(1,int(text(53).strip()))
+    except ValueError:page_status();return
+    # Query clamps against the latest count, including when extraction is active.
+    refresh()
+
+def close_preview():
+    global preview_generation,preview_closed
+    preview_generation+=1;preview_closed=True
+    preview_pool.shutdown(wait=True,cancel_futures=True)
+    while not preview_queue.empty():
+        event=preview_queue.get_nowait()
+        if event[0]=='thumb':g.DeleteObject(event[-1])
+    for hb in preview_cache.values():g.DeleteObject(hb)
+    preview_cache.clear()
+
 def copy_asset():
     if not selected:return
     # Keep a stable snapshot while the modal folder dialog is running.
@@ -444,12 +572,13 @@ def copy_asset():
 def config():
     c=A.default_config()
     for i,key in [(11,'cache'),(13,'game'),(15,'output'),(17,'unity')]:c[key]=text(i)
-    for i,key in [(20,'images'),(21,'audio'),(22,'video'),(23,'banks'),(24,'disk'),(25,'test'),(26,'force')]:c[key]=checked(i)
+    for i,key in [(20,'images'),(21,'audio'),(22,'video'),(23,'banks'),(24,'disk'),(25,'test'),(26,'force'),(52,'fast'),(55,'classify')]:c[key]=checked(i)
     c['cache_batch']=True
     return c
 def start():
     if A.STATE['running']:return
     c,rt,sources,exe,vgm=A.validate(config())
+    A.load_classifier()
     A.CONFIG.parent.mkdir(parents=True,exist_ok=True);A.CONFIG.write_text(json.dumps(c,ensure_ascii=False,indent=2),encoding='utf-8')
     A.STOP.clear();A.update(running=True,message='Starting',done=0,total=0,errors=0,added=0,logs=[])
     def run_worker():
@@ -460,25 +589,54 @@ def start():
         finally:
             A.update(running=False)
     threading.Thread(target=run_worker,daemon=False).start()
+def edit_rules():
+    import subprocess
+    subprocess.Popen(['notepad.exe',str(A.rules_path())])
+def transfer_rules(importing):
+    if A.STATE['running']:return
+    path=choose_folder(tr('選擇規則 JSON 所在資料夾','Select folder containing rules JSON') if importing else tr('選擇規則匯出資料夾','Select rules export folder'))
+    if path is None:return
+    target=Path(path)/'classification-rules.json'
+    local=A.rules_path()
+    if target.resolve()==local.resolve():return
+    if importing:
+        A.Classifier(json.loads(target.read_text(encoding='utf-8-sig')))
+        if u.MessageBoxW(hw,tr('覆蓋目前分類規則？','Replace current classification rules?'),'Limbus Asset Archive',0x24)!=6:return
+        shutil.copyfile(local,local.with_suffix('.json.bak'))
+        shutil.copyfile(target,local)
+    else:
+        if target.exists() and u.MessageBoxW(hw,tr('覆蓋目標規則檔？','Overwrite destination rules?'),'Limbus Asset Archive',0x24)!=6:return
+        shutil.copyfile(local,target)
+    msg(str(target if not importing else local))
+def reclassify_existing():
+    if A.STATE['running']:return
+    rt=A.library(text(15));classifier=A.load_classifier()
+    if u.MessageBoxW(hw,tr('依照分類規則移動既有素材並更新索引？不會重新解包。建議先備份素材庫。','Reorganize existing assets and update the index without extracting again? Back up the archive first.'),'Limbus Asset Archive',0x24)!=6:return
+    stop_media()
+    A.STOP.clear();A.update(running=True,reorganizing=True,message='Classifying / 分類中',done=0,total=0,errors=0,added=0,logs=[])
+    def run():
+        try:A.reclassify(rt,classifier)
+        except Exception as exc:A.log(str(exc));A.update(message='Failed / 失敗',errors=A.STATE['errors']+1)
+        finally:A.update(running=False,reorganizing=False)
+    threading.Thread(target=run,daemon=False).start()
 def stop():
-    A.STOP.set()
-    with A.LOCK:
-        if A.PROC and A.PROC.poll() is None:A.PROC.terminate()
+    A.cancel()
 def switch(m):
-    global mode
+    global mode,preview_generation
+    if m=='preview' and A.STATE.get('reorganizing'):msg(tr('分類中，請等候完成或停止。','Classification is running; finish or stop it before previewing.'));return
     mode=m
     for i,h in controls.items():
         visible=groups[i] in ('all',m) and not (m=='about' and i in (15,16,43))
         u.ShowWindow(h,5 if visible else 0)
     layout();redraw_buttons()
     if m=='preview':refresh()
-    else:stop_media()
+    else:preview_generation+=1;stop_media()
 def translate():
     global lang
     lang='en' if lang=='zh' else 'zh'
     for i,(a,b) in labels.items():
-        if i not in (11,13,15,17,27,31,32,35,36,40,41):put(i,tr(a,b))
-    kind=max(0,SM(controls[32],0x147,0,0));populate_filter(kind)
+        if i not in (11,13,15,17,27,31,32,35,36,40,41,53,58):put(i,tr(a,b))
+    kind=max(0,SM(controls[32],0x147,0,0));populate_filter(kind);populate_categories(keep=chosen_category())
     if mode=='preview':refresh()
     u.InvalidateRect(hw,None,True);redraw_buttons()
     try:
@@ -487,7 +645,9 @@ def translate():
 def tick():
     global last_log
     with A.LOCK:state=dict(A.STATE)
-    u.EnableWindow(28,not state['running']);u.EnableWindow(29,state['running'])
+    u.EnableWindow(controls[28],not state['running']);u.EnableWindow(controls[29],state['running'])
+    for i in (56,57,60,61):u.EnableWindow(controls[i],not state['running'])
+    u.EnableWindow(controls[2],not state.get('reorganizing',False))
     put(41,f"{state['done']}/{state['total']} | "+tr('新增','Added')+f" {state['added']} | "+tr('錯誤','Errors')+f" {state['errors']} | {state['message']}")
     lines='\r\n'.join(state['logs'])
     if lines!=last_log:
@@ -526,7 +686,7 @@ def paint_proc(h,m,w,l):
 def main_proc(h,m,w,l):
     if m in (0x133,0x134,0x135,0x138):
         i=u.GetDlgCtrlID(l) if l else 0
-        color=INPUT if i in (11,13,15,17,27,31,32,36) or m in (0x133,0x134) else SIDE if i==41 else PANEL
+        color=INPUT if i in (11,13,15,17,27,31,32,36,53) or i==58 or m in (0x133,0x134) else SIDE if i==41 else PANEL
         g.SetTextColor(w,LIGHT);g.SetBkColor(w,color);g.SetBkMode(w,2)
         return brush(color)
     if m==0x2b and l:
@@ -554,7 +714,7 @@ def main_proc(h,m,w,l):
         if m==0x111:
             i=w&0xffff;code=(w>>16)&0xffff
             if i==35 and code==1:choose()
-            elif i==32 and code==1 and mode=='preview':refresh(True)
+            elif i in (32,58) and code==1 and mode=='preview':refresh(True)
             elif code==0:
                 if i in CHECKS:check(i,not checked(i))
                 elif i==1:switch('extract')
@@ -564,23 +724,32 @@ def main_proc(h,m,w,l):
                 elif i in (12,14,16):folder(i-1)
                 elif i==28:start()
                 elif i==29:stop()
+                elif i==56:reclassify_existing()
+                elif i==57:edit_rules()
+                elif i==60:transfer_rules(True)
+                elif i==61:transfer_rules(False)
                 elif i==30:refresh(True)
                 elif i==33:
                     global page
                     page=max(1,page-1);refresh()
                 elif i==34:page+=1;refresh()
+                elif i==54:jump_page()
                 elif i==37:play()
                 elif i==38:
                     if playing:stop_media()
                 elif i==39:copy_asset()
             return 0
-        if m==0x113:tick();return 0
+        if m==0x113:
+            if w==2:pump_preview()
+            else:tick()
+            return 0
         if m==0x10:
             if A.STATE['running']:
                 if u.MessageBoxW(h,tr('仍在解包，停止並關閉？','Extraction is running. Stop and close?'),'Limbus Asset Archive',0x24)!=6:return 0
                 stop()
             stop_media();u.DestroyWindow(h);return 0
         if m==2:
+            close_preview()
             if thumbs:cc.ImageList_Destroy(thumbs)
             u.PostQuitMessage(0);return 0
     except Exception as e:
@@ -603,7 +772,7 @@ def main():
         wc=WC(3,proc,0,0,INST,icon,u.LoadCursorW(None,P(32512)),background_brush,None,name)
         if not u.RegisterClassW(C.byref(wc)):raise C.WinError(C.get_last_error())
     trace('Window classes registered; creating main window')
-    hw=CW(0,'LaaDesktop','Limbus Asset Archive 0.3.4 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,780,None,None,INST,None)
+    hw=CW(0,'LaaDesktop','Limbus Asset Archive 0.3.6 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,780,None,None,INST,None)
     if not hw:raise C.WinError(C.get_last_error())
     trace(f'Main window created: {hw}')
     u.ShowWindow(hw,1)
@@ -620,14 +789,18 @@ def main():
     st(42,'Steam 遊戲目錄','Steam game folder',16,105,200,group='extract');ed(13,220,102,785,group='extract');b(14,'瀏覽','Browse',1012,102,102,group='extract')
     st(43,'素材庫／輸出目錄','Archive / output',16,145,200,group='all');ed(15,220,142,785);b(16,'瀏覽','Browse',1012,142,102)
     st(44,'Unity 版本','Unity version',16,185,200,group='extract');ed(17,220,182,230,group='extract')
-    for i,a,e,x,y in [(20,'PNG 圖片','PNG images',16,230),(21,'Unity 音訊','Unity audio',250,230),(22,'影片','Video',490,230),(23,'FMOD 音訊','FMOD banks',730,230),(24,'磁碟解壓','Disk decompression',16,270),(25,'小規模測試','Sample test',250,270),(26,'強制重解','Force re-extract',490,270)]:
+    for i,a,e,x,y in [(20,'PNG 圖片','PNG images',16,230),(21,'Unity 音訊','Unity audio',250,230),(22,'影片','Video',490,230),(23,'FMOD 音訊','FMOD banks',730,230),(24,'磁碟解壓','Disk decompression',16,270),(25,'小規模測試','Sample test',250,270),(26,'強制重解','Force re-extract',490,270),(52,'高速解包','Fast extraction',730,270)]:
         ctrl(i,'BUTTON',a,e,x,y,220,30,TAB|3,'extract')
+    ctrl(55,'BUTTON','解包時自動分類','Auto classify',0,0,200,30,TAB|3,'extract')
+    b(56,'重新分類既有素材','Reclassify archive',0,0,180,group='extract');b(57,'編輯分類規則','Edit rules',0,0,150,group='extract')
+    b(60,'匯入分類規則','Import rules',0,0,190,group='about');b(61,'匯出分類規則','Export rules',0,0,190,group='about')
     b(28,'開始解包','Start extraction',16,310,180,group='extract');b(29,'停止','Stop',205,310,120,group='extract')
     ed(27,16,355,1098,320,'extract',0x4|0x800|0x1000|0x200000|0x40)
     st(46,'搜尋','Search',16,65,80,group='preview');ed(31,100,62,410,group='preview')
     ctrl(32,'COMBOBOX','','',520,62,140,140,TAB|3|0x200000,'preview')
     populate_filter()
-    b(30,'搜尋／重新整理','Search / refresh',675,62,170,group='preview');b(33,'上一頁','Previous',16,190,120,group='preview');b(34,'下一頁','Next',145,190,120,group='preview');st(40,'','',280,196,300,group='preview')
+    st(59,'素材分類','Category',0,0,150,group='preview');ctrl(58,'COMBOBOX','','',0,0,350,360,TAB|3|0x200000,'preview');populate_categories()
+    b(30,'搜尋／重新整理','Search / refresh',675,62,170,group='preview');b(33,'上一頁','Previous',16,190,120,group='preview');b(34,'下一頁','Next',145,190,120,group='preview');st(40,'','',280,196,300,group='preview');ed(53,800,190,68,group='preview',extra=0x2000);b(54,'跳轉頁碼','Go to page',875,190,94,group='preview')
     ctrl(35,'SysListView32','','',16,230,455,440,TAB|0x200000|4|8,'preview');SM(controls[35],0x1035,0,(136<<16)|135)
     SM(controls[35],0x1001,0,INPUT);SM(controls[35],0x1024,0,LIGHT);SM(controls[35],0x1026,0,INPUT)
     canvas=ctrl(50,'LaaPreview','','',486,230,628,290,0,'preview')
@@ -638,12 +811,15 @@ def main():
     c=A.default_config()
     trace("Configuration loaded")
     for i,key in [(11,'cache'),(13,'game'),(15,'output'),(17,'unity')]:put(i,c[key])
-    for i,key in [(20,'images'),(21,'audio'),(22,'video'),(23,'banks'),(24,'disk'),(25,'test'),(26,'force')]:check(i,c[key] if key!='banks' else c.get(key,True))
-    switch('extract');ready=True;u.ShowWindow(hw,5);u.InvalidateRect(hw,None,True);redraw_buttons();u.SetTimer(hw,1,500,None)
+    for i,key in [(20,'images'),(21,'audio'),(22,'video'),(23,'banks'),(24,'disk'),(25,'test'),(26,'force'),(52,'fast'),(55,'classify')]:check(i,c[key] if key!='banks' else c.get(key,True))
+    switch('extract');ready=True;u.ShowWindow(hw,5);u.InvalidateRect(hw,None,True);redraw_buttons();u.SetTimer(hw,1,500,None);u.SetTimer(hw,2,40,None)
     trace('UI initialized; entering message loop')
     faulthandler.cancel_dump_traceback_later()
     message=W.MSG()
-    while u.GetMessageW(C.byref(message),None,0,0)>0:u.TranslateMessage(C.byref(message));u.DispatchMessageW(C.byref(message))
+    while u.GetMessageW(C.byref(message),None,0,0)>0:
+        if message.message==0x100 and message.wParam==13 and u.GetFocus()==controls[53]:
+            jump_page();continue
+        u.TranslateMessage(C.byref(message));u.DispatchMessageW(C.byref(message))
     if logo.value:gp.GdipDisposeImage(logo)
     for obj in list(brushcache.values())+list(fonts.values()):
         if obj:g.DeleteObject(obj)

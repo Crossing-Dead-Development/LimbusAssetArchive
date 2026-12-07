@@ -35,12 +35,12 @@ try {
     foreach ($culture in $targets) {
         if ($culture -eq 'zh-TW') {
             $lcid = '1028'
-            $productCode = '37245AC3-6F88-4031-8DA8-2D242C364C3C'
+            $productCode = 'C85A132B-B7F0-5E16-A4B7-87FFC733AF98'
         } else {
             $lcid = '1033'
-            $productCode = 'B29F6418-377B-48DE-A16C-379106759907'
+            $productCode = '7836AE7D-2D2C-5F06-A771-2DF868F2B0B9'
         }
-        $dest = Join-Path $outDir "LimbusAssetArchive-0.3.4-$culture-x64.msi"
+        $dest = Join-Path $outDir "LimbusAssetArchive-0.3.6-$culture-x64.msi"
         $notice = "installer\notice-$culture.rtf"
         $locale = "installer\$culture.wxl"
         Write-Host "Building $culture ..."
