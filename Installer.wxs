@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.6" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
+  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.7" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
     <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeMessage)" IgnoreLanguage="yes" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="AppIcon.ico" SourceFile="app\icon.ico" />

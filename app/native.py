@@ -141,7 +141,7 @@ if not cc.InitCommonControlsEx(C.byref(ICC(C.sizeof(ICC),1))): raise C.WinError(
 trace('Common controls initialized')
 FONT=g.GetStockObject(17); INST=k.GetModuleHandleW(None)
 CWD=0x40000000; VIS=0x10000000; TAB=0x10000; BORDER=0x800000
-hw=None; canvas=None; controls={}; positions={}; groups={}; labels={}; items=[]; selected=None; page=1; total=0; root=None; lang='zh'; mode='extract'; image=P(); playing=False; last_log=None; thumbs=None; refreshing=False; ready=False
+hw=None; canvas=None; controls={}; positions={}; groups={}; labels={}; items=[]; selected=None; page=1; total=0; root=None; lang='zh'; mode='extract'; image=P(); playing=False; last_log=None; progress_view={}; last_progress_ui=None; thumbs=None; refreshing=False; ready=False
 
 # Crossing Dead / Limbus-inspired native theme. COLORREF is BGR.
 def rgb(h):
@@ -225,7 +225,10 @@ def layout():
         gap=8; cw=(ww-32-3*gap)//4
         for idx,i in enumerate([*range(20,27),52]):mv(i,x+16+(idx%4)*(cw+gap),353+(idx//4)*36,cw,30)
         mv(28,x+16,477,176,34);mv(29,x+200,477,110,34);mv(56,x+320,477,180,34);mv(57,x+510,477,150,34)
-        mv(27,x+16,522,ww-32,max(50,foot-548))
+        mv(62,x+16,517,ww-32,25)
+        mv(63,x+16,545,ww-32,19)
+        mv(64,x+16,568,ww-32,38)
+        mv(27,x+16,610,ww-32,max(25,foot-626))
     elif mode=='preview':
         sectionrects=[(x,105,right,254),(x,266,right,foot-10)]
         mv(46,x+16,144,68,25);mv(31,x+84,140,ww-390,30)
@@ -256,7 +259,7 @@ def draw_shell(h):
             if not gp.GdipCreateFromHDC(dc,C.byref(gr)):
                 gp.GdipSetInterpolationMode(gr,7);gp.GdipDrawImageRectI(gr,logo,14,7,70,70);gp.GdipDeleteGraphics(gr)
         drawtext(dc,'LIMBUS ASSET ARCHIVE',(94,10,w-155,42),GOLD,25,700)
-        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v0.3.6',(96,45,w-155,69),MUTED,13)
+        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v0.3.7',(96,45,w-155,69),MUTED,13)
         drawtext(dc,tr('工作區','WORKSPACE'),(16,91,174,114),MUTED,12,700)
         drawtext(dc,tr('本機素材庫','LOCAL ARCHIVE'),(16,ht-99,174,ht-74),GOLD,13,700)
         drawtext(dc,'UNITY  6000.3',(16,ht-70,174,ht-48),MUTED,12)
@@ -273,7 +276,7 @@ def draw_shell(h):
             heading(271,'02  素材預覽  /  每頁 100 個','02  ASSET PREVIEW  /  100 PER PAGE')
         else:
             heading(116,'關於此工具','ABOUT THIS TOOL')
-            drawtext(dc,'Limbus Asset Archive  /  v0.3.6',(x,160,end,196),LIGHT,23,700)
+            drawtext(dc,'Limbus Asset Archive  /  v0.3.7',(x,160,end,196),LIGHT,23,700)
             drawtext(dc,'跨越死亡 · Crossing Dead',(x,205,end,235),GOLD,18,700)
             lines=[tr('本機 Unity 資源解包與預覽工具。','Local Unity extraction and media preview tool.'),
                    tr('圖片 PNG、音訊及影片；原生桌面介面。','PNG, audio and video; native desktop interface.'),
@@ -580,14 +583,14 @@ def start():
     c,rt,sources,exe,vgm=A.validate(config())
     A.load_classifier()
     A.CONFIG.parent.mkdir(parents=True,exist_ok=True);A.CONFIG.write_text(json.dumps(c,ensure_ascii=False,indent=2),encoding='utf-8')
-    A.STOP.clear();A.update(running=True,message='Starting',done=0,total=0,errors=0,added=0,logs=[])
+    A.STOP.clear();A.progress_begin('extract');tick()
     def run_worker():
         try:
             A.worker(c,rt,sources,exe,vgm)
         except Exception as exc:
             A.log(str(exc)); A.update(message='Failed / 失敗',errors=A.STATE['errors']+1)
         finally:
-            A.update(running=False)
+            if A.STATE['running']:A.progress_finish()
     threading.Thread(target=run_worker,daemon=False).start()
 def edit_rules():
     import subprocess
@@ -613,11 +616,11 @@ def reclassify_existing():
     rt=A.library(text(15));classifier=A.load_classifier()
     if u.MessageBoxW(hw,tr('依照分類規則移動既有素材並更新索引？不會重新解包。建議先備份素材庫。','Reorganize existing assets and update the index without extracting again? Back up the archive first.'),'Limbus Asset Archive',0x24)!=6:return
     stop_media()
-    A.STOP.clear();A.update(running=True,reorganizing=True,message='Classifying / 分類中',done=0,total=0,errors=0,added=0,logs=[])
+    A.STOP.clear();A.progress_begin('classify');A.update(message='Classifying / 分類中');tick()
     def run():
         try:A.reclassify(rt,classifier)
         except Exception as exc:A.log(str(exc));A.update(message='Failed / 失敗',errors=A.STATE['errors']+1)
-        finally:A.update(running=False,reorganizing=False)
+        finally:A.progress_finish()
     threading.Thread(target=run,daemon=False).start()
 def stop():
     A.cancel()
@@ -635,16 +638,44 @@ def translate():
     global lang
     lang='en' if lang=='zh' else 'zh'
     for i,(a,b) in labels.items():
-        if i not in (11,13,15,17,27,31,32,35,36,40,41,53,58):put(i,tr(a,b))
+        if i not in (11,13,15,17,27,31,32,35,36,40,41,53,58,62,64):put(i,tr(a,b))
     kind=max(0,SM(controls[32],0x147,0,0));populate_filter(kind);populate_categories(keep=chosen_category())
     if mode=='preview':refresh()
-    u.InvalidateRect(hw,None,True);redraw_buttons()
+    u.InvalidateRect(hw,None,True);redraw_buttons();tick()
     try:
         p=A.CONFIG.with_name('language.txt');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(lang)
     except OSError:pass
+def fmt_time(seconds):
+    if seconds is None:return tr('計算中…','Estimating…')
+    sec=max(0,int(seconds));hours,rem=divmod(sec,3600);minutes,sec=divmod(rem,60)
+    return f'{hours:02d}:{minutes:02d}:{sec:02d}'
+
 def tick():
-    global last_log
-    with A.LOCK:state=dict(A.STATE)
+    global last_log,progress_view,last_progress_ui
+    state=A.progress_snapshot()
+    progress_view=state
+    f=state['fraction']
+    percent='—' if f is None else f'{100*f:.1f}%'
+    eta=fmt_time(state['eta']) if state['running'] else '—'
+    elapsed=fmt_time(state['elapsed'])
+    headline=f"{tr('預估進度','Est. progress')} {percent}   |   {tr('已耗時','Elapsed')} {elapsed}   |   {tr('剩餘時間','ETA')} {eta}   |   {tr('跳過','Skipped')} {state['skipped']}"
+    stages={'stage':tr('準備封包','Staging'),'load':tr('讀取封包','Loading'),'decode':tr('音訊解碼','Decoding'),'export':tr('匯出','Exporting'),'metadata':tr('讀取索引','Metadata'),'hash':tr('驗證／分類','Hash/classify'),'wait':tr('等待入庫','Waiting to index'),'index':tr('入庫','Indexing')}
+    if state['active']:
+        parts=[]
+        for lane,stage,detail,a,b in state['active']:
+            prefix='FMOD' if lane=='bank' or stage=='decode' else 'Unity' if lane=='unity' else ''
+            parts.append((prefix+' '+detail+' '+stages.get(stage,stage)+(f' {a:,}/{b:,}' if b else '')).strip())
+        # Two compact lines so parallel jobs stay visible.
+        stage_text='   |   '.join(parts[:2])
+        if len(parts)>2:stage_text+='\\r\\n'+'   |   '.join(parts[2:])
+    else:stage_text=state['message']
+    ui=(headline,stage_text,lang,round(f or 0,4),f is None,state['running'])
+    if ui!=last_progress_ui:
+        last_progress_ui=ui
+        put(62,headline);put(64,stage_text)
+        u.InvalidateRect(controls[63],None,False)
+    elif state['running'] and f is None:
+        u.InvalidateRect(controls[63],None,False)
     u.EnableWindow(controls[28],not state['running']);u.EnableWindow(controls[29],state['running'])
     for i in (56,57,60,61):u.EnableWindow(controls[i],not state['running'])
     u.EnableWindow(controls[2],not state.get('reorganizing',False))
@@ -652,6 +683,28 @@ def tick():
     lines='\r\n'.join(state['logs'])
     if lines!=last_log:
         last_log=lines;put(27,lines);SM(controls[27],0xb1,len(lines),len(lines));SM(controls[27],0xb7,0,0)
+@CB
+def progress_proc(h,m,w,l):
+    if m==0x14:return 1
+    if m==0xf:
+        ps=PS();dc=u.BeginPaint(h,C.byref(ps));r=W.RECT();u.GetClientRect(h,C.byref(r))
+        try:
+            rect(dc,r,INPUT);frame(dc,r,LINE)
+            width=max(0,r.right-4);height=max(0,r.bottom-4)
+            fraction=progress_view.get('fraction')
+            if fraction is not None:
+                fill=int(width*max(0,min(1,fraction)))
+                if fill>0:rect(dc,(2,2,2+fill,2+height),GOLD)
+            elif progress_view.get('running') and width:
+                # Indeterminate moving segment: source scan has no reliable total.
+                block=max(1,width//5)
+                left=int((time.monotonic()*width/2)%(width+block))-block
+                a=max(0,left);b=min(width,left+block)
+                if b>a:rect(dc,(2+a,2,2+b,2+height),GOLD)
+        finally:u.EndPaint(h,C.byref(ps))
+        return 0
+    return DW(h,m,w,l)
+
 @CB
 def paint_proc(h,m,w,l):
     if m==0x14:return 1
@@ -703,7 +756,7 @@ def main_proc(h,m,w,l):
             return 0
         if m==0x24 and l:
             mmx=C.cast(l,C.POINTER(MINMAX)).contents
-            mmx.minTrackSize.x=980;mmx.minTrackSize.y=700
+            mmx.minTrackSize.x=980;mmx.minTrackSize.y=770
             return 0
         if m==0x4e and l and not refreshing:
             n=C.cast(l,C.POINTER(NMHDR)).contents
@@ -768,11 +821,11 @@ def main():
     if gp.GdipLoadImageFromFile(str(A.BASE/'limbus-logo.png'),C.byref(logo)):logo=P()
     icon=u.LoadImageW(None,str(A.BASE/'icon.ico'),1,0,0,0x10|0x40)
     background_brush=brush(BG)
-    for name,proc in [('LaaDesktop',main_proc),('LaaPreview',paint_proc)]:
+    for name,proc in [('LaaDesktop',main_proc),('LaaPreview',paint_proc),('LaaProgress',progress_proc)]:
         wc=WC(3,proc,0,0,INST,icon,u.LoadCursorW(None,P(32512)),background_brush,None,name)
         if not u.RegisterClassW(C.byref(wc)):raise C.WinError(C.get_last_error())
     trace('Window classes registered; creating main window')
-    hw=CW(0,'LaaDesktop','Limbus Asset Archive 0.3.6 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,780,None,None,INST,None)
+    hw=CW(0,'LaaDesktop','Limbus Asset Archive 0.3.7 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,850,None,None,INST,None)
     if not hw:raise C.WinError(C.get_last_error())
     trace(f'Main window created: {hw}')
     u.ShowWindow(hw,1)
@@ -795,6 +848,7 @@ def main():
     b(56,'重新分類既有素材','Reclassify archive',0,0,180,group='extract');b(57,'編輯分類規則','Edit rules',0,0,150,group='extract')
     b(60,'匯入分類規則','Import rules',0,0,190,group='about');b(61,'匯出分類規則','Export rules',0,0,190,group='about')
     b(28,'開始解包','Start extraction',16,310,180,group='extract');b(29,'停止','Stop',205,310,120,group='extract')
+    st(62,'','',0,0,200,25,'extract');ctrl(63,'LaaProgress','','',0,0,200,19,0,'extract');st(64,'','',0,0,200,38,'extract')
     ed(27,16,355,1098,320,'extract',0x4|0x800|0x1000|0x200000|0x40)
     st(46,'搜尋','Search',16,65,80,group='preview');ed(31,100,62,410,group='preview')
     ctrl(32,'COMBOBOX','','',520,62,140,140,TAB|3|0x200000,'preview')

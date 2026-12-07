@@ -7,7 +7,7 @@ BASE=Path(__file__).resolve().parent
 os.environ['DOTNET_ROOT']=str(BASE/'runtime')
 os.environ['DOTNET_ROOT_X64']=str(BASE/'runtime')
 CONFIG=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'CrossingDead'/'LimbusAssetArchive'/'config.json'
-VERSION='0.3.6'
+VERSION='0.3.7'
 from classification import Classifier, metadata_index, lookup, LogIndexes, safe_segment
 
 PNG=b'\x89PNG\r\n\x1a\n'
@@ -24,6 +24,76 @@ def log(s):
     with LOCK:
         STATE['logs']=(STATE['logs']+[s])[-200:]
     print(s,flush=True)
+# Progress is an estimate, not a byte-exact measure of decoder work.
+PROGRESS={}
+def progress_begin(mode='extract'):
+    with LOCK:
+        PROGRESS.clear()
+        PROGRESS.update(start=time.monotonic(),finish=None,mode=mode,jobs={},lanes={},skipped=0,finished=0)
+        STATE.update(running=True,reorganizing=(mode=='classify'),message='Starting',done=0,total=0,errors=0,added=0,logs=[])
+def progress_finish():
+    with LOCK:
+        if PROGRESS:PROGRESS['finish']=time.monotonic()
+        STATE.update(running=False,reorganizing=False)
+def progress_plan(entries,fast):
+    now=time.monotonic()
+    with LOCK:
+        PROGRESS['jobs']={idx:[max(1,weight),0.0,('bank' if fast and kind=='bank' else 'unity' if fast else 'serial'),'queued','',0,0] for idx,kind,weight in entries}
+        PROGRESS['lanes']={v[2]:now for v in PROGRESS['jobs'].values()}
+def job_progress(idx,fraction,stage,detail='',count=0,total=0):
+    with LOCK:
+        j=PROGRESS.get('jobs',{}).get(idx)
+        if j is not None:
+            if j[3]=='queued':
+                lane=j[2]
+                if not any(x[2]==lane and x[3]!='queued' for x in PROGRESS['jobs'].values()):
+                    PROGRESS['lanes'][lane]=time.monotonic()
+            j[1]=max(j[1],min(1.0,max(0.0,fraction)))
+            j[3:]=[stage,detail,count,total]
+def progress_snapshot():
+    with LOCK:
+        s=dict(STATE)
+        if not PROGRESS:return dict(s,elapsed=0,eta=None,fraction=None,active=[],skipped=0)
+        now=PROGRESS.get('finish') or time.monotonic()
+        elapsed=max(0,now-PROGRESS['start'])
+        jobs=list(PROGRESS['jobs'].values())
+        skipped=PROGRESS['skipped']
+        fraction=None;eta=None;active=[]
+        if PROGRESS['mode']=='classify':
+            if s['total']:
+                fraction=min(1,s['done']/s['total'])
+                if fraction>=0.01 and elapsed>=5:eta=elapsed*(1-fraction)/fraction
+        elif jobs:
+            total=sum(j[0] for j in jobs)
+            fraction=sum(j[0]*j[1] for j in jobs)/total
+            estimates=[]
+            for lane,started in PROGRESS['lanes'].items():
+                js=[j for j in jobs if j[2]==lane]
+                remaining=sum(j[0]*(1-j[1]) for j in js)
+                completed=sum(j[0]*j[1] for j in js)
+                dt=now-started
+                if remaining<=0:estimates.append(0)
+                elif dt>=5 and completed>=sum(j[0] for j in js)*0.015:
+                    estimates.append(dt*remaining/completed)
+                else:estimates.append(None)
+            if estimates and all(x is not None for x in estimates):eta=max(estimates)
+            active=[(j[2],j[3],j[4],j[5],j[6]) for j in jobs if j[3] not in ('queued','done','failed','skipped','stopped')]
+        elif (s['total'] and s['done']==s['total']) or (not s['running'] and s['message'].startswith('Finished')):fraction=1.0;eta=0
+        if not s['running']:eta=None
+        return dict(s,elapsed=elapsed,eta=eta,fraction=fraction,active=active,skipped=skipped)
+
+def parse_backend_progress(line,kind,callback):
+    if not callback:return
+    if kind!='bank':
+        m=re.search(r'Exported\s*\[(\d+)\s*/\s*(\d+)\]',line,re.I)
+        if m:
+            a,b=map(int,m.groups())
+            if b:callback(.38+.45*min(1,a/b),'export','',a,b)
+            return
+        m=re.search(r'\[(\d{1,3})%\]',line)
+        if m:callback(.12+.26*min(100,int(m.group(1)))/100,'load','')
+        elif 'Finished exporting' in line:callback(.83,'metadata','')
+
 def digest(p):
     h=hashlib.sha256()
     with p.open('rb') as f:
@@ -58,8 +128,9 @@ def connect(root):
     db.commit()
     return db
 
-def media_info(p):
-    with p.open('rb') as f: h=f.read(32)
+def media_info(p,h=None):
+    if h is None:
+        with p.open('rb') as f:h=f.read(32)
     ext=p.suffix.lower()
     if h.startswith(PNG) and len(h)>=24 and h[12:16]==b'IHDR':
         w,ht=struct.unpack('>II',h[16:24]); return 'image','.png',w,ht
@@ -113,31 +184,48 @@ def store_file(src,dest,sha,link=False):
     finally:
         if temp.exists():temp.unlink()
 
-def ingest(db,root,folder,origin,run,move=False,classifier=None,enabled=True,index=None):
-    classifier=classifier or load_classifier()
-    if index is None:index=metadata_index(folder.rglob('*.xml'))
-    n=0; rejected=0
-    for p in folder.rglob('*'):
+def prepare_ingest(folder,origin,classifier,index,callback=None):
+    # Read/validate/hash and classify outside the single SQLite writer lock.
+    candidates=[p for p in folder.rglob('*') if p.is_file() and not p.is_symlink() and p.suffix.lower() not in ('.xml','.json','.log')]
+    prepared=[];rejected=0;total=len(candidates)
+    for i,p in enumerate(candidates,1):
         if STOP.is_set():break
-        if not p.is_file() or p.is_symlink():continue
         try:
-            m=media_info(p)
-            if not m:
-                if p.suffix.lower() in {'.dat','.tex','.png','.jpg','.tga','.bmp','.fsb'}:rejected+=1; log(f'Unconverted / 未知格式：{p.name}')
-                continue
-            kind,ext,w,h=m; size=p.stat().st_size; sha=digest(p)
-            exported=p.relative_to(folder).as_posix()
+            with p.open('rb') as f:
+                head=f.read(32);m=media_info(p,head)
+                if not m:
+                    if p.suffix.lower() in {'.dat','.tex','.png','.jpg','.tga','.bmp','.fsb'}:rejected+=1;log(f'Unconverted / 未知格式：{p.name}')
+                    continue
+                h=hashlib.sha256(head);size=len(head)
+                for buf in iter(lambda:f.read(1024*1024),b''):
+                    if STOP.is_set():break
+                    h.update(buf);size+=len(buf)
+                if STOP.is_set():break
+            kind,ext,w,ht=m;sha=h.hexdigest();exported=p.relative_to(folder).as_posix()
             meta=lookup(index,exported,kind)
             cat,suffix=classifier.classify(kind,p.stem,meta.get('Container',''),meta.get('Type',''),exported+' / '+origin if kind=='audio' else exported)
+            prepared.append((p,kind,ext,w,ht,size,sha,exported,meta,cat,suffix))
+        except (OSError,ValueError) as e:
+            rejected+=1;log(f'Index failed / 索引失敗 {p}: {e}')
+        finally:
+            if callback and (i%32==0 or i==total):callback(.85+.10*i/max(1,total),'hash','',i,total)
+    return prepared,rejected
+
+def ingest(db,root,folder,origin,run,move=False,classifier=None,enabled=True,index=None,prepared=None,callback=None):
+    classifier=classifier or load_classifier()
+    if prepared is None:
+        if index is None:index=metadata_index(folder.rglob('*.xml'))
+        prepared=prepare_ingest(folder,origin,classifier,index,callback)
+    rows,rejected=prepared;n=0
+    for i,(p,kind,ext,w,h,size,sha,exported,meta,cat,suffix) in enumerate(rows,1):
+        if STOP.is_set():break
+        try:
             existing=db.execute('SELECT path FROM assets WHERE hash=?',(sha,)).fetchone()
             rel=existing[0] if existing else classified_rel(root,kind,p.name,sha,ext,cat,suffix,enabled)
             dest=checked_path(root,rel)
-            if not dest.exists():
-                # Same-volume hardlink avoids a second copy while keeping work output
-                # until the database transaction commits.
-                store_file(p,dest,sha,link=move)
+            if not dest.exists():store_file(p,dest,sha,link=move)
             if not existing:
-                db.execute('INSERT INTO assets(hash,path,name,kind,bytes,width,height,category) VALUES(?,?,?,?,?,?,?,?)',(sha,rel,p.stem+ext,kind,size,w,h,cat)); n+=1
+                db.execute('INSERT INTO assets(hash,path,name,kind,bytes,width,height,category) VALUES(?,?,?,?,?,?,?,?)',(sha,rel,p.stem+ext,kind,size,w,h,cat));n+=1
             db.execute("""INSERT INTO aliases(hash,name,origin,run,category,container,asset_type,path_id,source)
                 VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(hash,name,origin) DO UPDATE SET
                 category=excluded.category,container=CASE WHEN excluded.container<>'' THEN excluded.container ELSE aliases.container END,
@@ -146,6 +234,7 @@ def ingest(db,root,folder,origin,run,move=False,classifier=None,enabled=True,ind
                 source=CASE WHEN excluded.source<>'' THEN excluded.source ELSE aliases.source END""",
                 (sha,exported,origin,run,cat,meta.get('Container',''),meta.get('Type',''),meta.get('PathID',''),meta.get('Source','')))
         except (OSError,ValueError) as e:rejected+=1;log(f'Index failed / 索引失敗 {p}: {e}')
+        if callback and (i%32==0 or i==len(rows)):callback(.96+.035*i/max(1,len(rows)),'index','',i,len(rows))
     db.commit()
     with LOCK:STATE['added']+=n
     return n,rejected
@@ -191,6 +280,7 @@ def reclassify(root,classifier=None):
                 except (OSError,ValueError) as e:
                     errors+=1;log(f'Reclassify failed / 重新分類失敗 {name}: {e}')
                 done+=1
+                if done%20==0:update(done=done,added=moved,errors=errors,message=f"{done}/{total}")
             db.commit()
             for old,dest in cleanup:
                 # Only remove an old path after its new path is committed.
@@ -202,9 +292,9 @@ def reclassify(root,classifier=None):
         update(message='Stopped / 已停止' if STOP.is_set() else 'Classification finished with warnings / 分類完成（有錯誤）' if errors else 'Classification finished / 分類完成')
     log(f'Classification / 分類: {done}/{total}, moved / 移動 {moved}, errors / 錯誤 {errors}')
 
-def execute(args,logfile):
+def execute(args,logfile,kind="",callback=None):
     log('Running / 執行：'+subprocess.list2cmdline([str(x) for x in args]))
-    errors=False;pending=[];last=time.monotonic()
+    errors=False;pending=[];last=time.monotonic();last_progress=0.0
     with logfile.open('a',encoding='utf-8',buffering=65536) as f:
         with LOCK:
             if STOP.is_set():return -1,True
@@ -213,7 +303,13 @@ def execute(args,logfile):
         try:
             for line in proc.stdout:
                 f.write(line);s=line.strip()
-                if s:pending.append(s)
+                if s:
+                    is_progress=bool(re.match(r'^\s*(?:Exported\s*\[|\[\d{1,3}%\])',s,re.I))
+                    now=time.monotonic()
+                    if not is_progress or now-last_progress>=0.2:
+                        parse_backend_progress(s,kind,callback)
+                        pending.append(s)
+                        if is_progress:last_progress=now
                 if len(pending)>=32 or time.monotonic()-last>=0.2:
                     with LOCK:STATE['logs']=(STATE['logs']+pending)[-200:]
                     pending=[];last=time.monotonic()
@@ -239,11 +335,12 @@ def backend(value,default):
         hits=sorted(p.rglob(default));p=hits[0] if hits else p/default
     if not p.is_file():raise ValueError(f'Backend not found / 找不到後端：{p}')
     return p.resolve()
-def fingerprint(paths,config):
-    h=hashlib.sha256(config.encode())
+def fingerprint(paths,config,with_weight=False):
+    h=hashlib.sha256(config.encode());weight=0
     for p in sorted(paths,key=str):
         s=p.stat();h.update(str(p).encode('utf-8'));h.update(f'|{s.st_size}|{s.st_mtime_ns}\n'.encode())
-    return h.hexdigest()
+        weight+=max(s.st_size,1024*1024)
+    return (h.hexdigest(),weight) if with_weight else h.hexdigest()
 def snapshot(p):
     if p.is_file():return [p]
     return [x for x in p.rglob('*') if x.is_file() and not x.is_symlink()]
@@ -290,6 +387,7 @@ def available_memory():
 
 def worker(c,root,sources,exe,vgm):
     global LIB
+    if not PROGRESS or PROGRESS.get('finish') is not None:progress_begin()
     run=time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6]; logdir=root/'logs'/run; logdir.mkdir(parents=True,exist_ok=True)
     scratch=root/'_work'/run;scratch.mkdir(parents=True,exist_ok=True)
     try:
@@ -299,7 +397,7 @@ def worker(c,root,sources,exe,vgm):
             if exe:unity_cfg+=str(exe)+str(exe.stat().st_mtime_ns)
             for src in sources:
                 if STOP.is_set():break
-                log(f'Scanning / 掃描：{src}'); files=snapshot(src); cached=[p for p in files if p.name=='__data']; banks=[p for p in files if p.suffix.lower() in {'.bank','.fsb'}]
+                update(message='Scanning sources / 掃描來源');log(f'Scanning / 掃描：{src}'); files=snapshot(src); cached=[p for p in files if p.name=='__data']; banks=[p for p in files if p.suffix.lower() in {'.bank','.fsb'}]
                 if exe:
                     # Fixed hash buckets keep batch membership stable when new bundles arrive.
                     if cached and c['cache_batch']:
@@ -335,61 +433,93 @@ def worker(c,root,sources,exe,vgm):
             fast=c.get('fast',True) and not c['test']
             unity_workers=1
             # Avoid running several memory-intensive Unity parsers on low-RAM systems.
-            if fast and cpus>=8 and c['disk'] and available_memory()>=12*1024**3:
+            memory=available_memory()
+            if fast and cpus>=8 and ((c['disk'] and memory>=12*1024**3) or memory>=24*1024**3):
                 unity_workers=2
-            bank_workers=2 if fast and cpus>=4 else 1
+            bank_workers=(3 if cpus>=12 and memory>=12*1024**3 else 2) if fast and cpus>=4 else 1
             opts=dict(c)
             opts['tasks']=max(1,min(8,cpus//unity_workers)) if fast else min(2,cpus)
             if fast:log(f'Fast / 高速: Unity {unity_workers} × {opts["tasks"]} threads; FMOD {bank_workers}')
-            def process(entry):
-                idx,(kind,src,files,key,cfg)=entry
-                if STOP.is_set():return
-                work=scratch/f'{idx:05d}';out=work/'out';cache=work/'temp'
+            # Check all incremental fingerprints in one connection before scheduling.
+            update(message='Checking incremental batches / 檢查增量批次')
+            known=dict(db.execute('SELECT key,fingerprint FROM jobs')) if not c['force'] and not c['test'] else {}
+            entries=[];plan=[];skipped=0;preflight_errors=0
+            for idx,(kind,src,files,key,cfg) in enumerate(jobs,1):
+                if STOP.is_set():break
                 try:
-                    fp=fingerprint(files,cfg)
-                    with writer,connect(root) as local:
-                        old=local.execute('SELECT fingerprint FROM jobs WHERE key=?',(key,)).fetchone()
-                    if old and old[0]==fp and not c['force'] and not c['test']:
-                        log(f'Skipping unchanged batch / 跳過未變更批次 {idx}');return
-                    if STOP.is_set():return
+                    fp,weight=fingerprint(files,cfg,True)
+                    if known.get(key)==fp:
+                        skipped+=1
+                        continue
+                    entries.append((idx,(kind,src,files,key,cfg),fp))
+                    plan.append((idx,kind,weight))
+                except OSError as e:
+                    preflight_errors+=1;log(f'Batch {idx} fingerprint failed / 指紋失敗: {e}')
+            with LOCK:
+                PROGRESS['skipped']=skipped
+                STATE['done']=skipped+preflight_errors
+                STATE['errors']+=preflight_errors
+            progress_plan(plan,fast)
+            log(f'{skipped} unchanged batches skipped / 跳過 {skipped} 個未變更批次')
+            def process(entry):
+                idx,(kind,src,files,key,cfg),fp=entry
+                if STOP.is_set():return
+                def report(fraction,stage,detail='',count=0,total=0):
+                    job_progress(idx,fraction,stage,detail or f'#{idx}',count,total)
+                report(0,'stage')
+                work=scratch/f'{idx:05d}';out=work/'out';cache=work/'temp'
+                success=False;completed=False
+                try:
                     out.mkdir(parents=True);cache.mkdir()
                     origin=str(src)
                     if kind=='cache':
                         stage=work/'input';stage.mkdir();mapping={}
-                        for p in files:
+                        for i,p in enumerate(files,1):
                             if STOP.is_set():return
                             name=hashlib.sha256(str(p.relative_to(src)).encode()).hexdigest()+'.bundle';dest=stage/name
                             try:os.link(p,dest)
                             except OSError:shutil.copyfile(p,dest)
                             mapping[name]=str(p)
+                            if i%8==0 or i==len(files):report(.12*i/max(1,len(files)),'stage','',i,len(files))
                         (logdir/f'{idx:05d}-sources.json').write_text(json.dumps(mapping,ensure_ascii=False,indent=2),encoding='utf-8');origin=f'{src} | batch {run}/{idx:05d}';source=stage
                     else:source=src
                     if STOP.is_set():return
                     if kind=='bank':args=[str(vgm),'-i','-S','0','-o',str(out/(safe_name(src.stem)+'_?04s.wav')),str(src)]
                     else:args=command_unity(exe,source,out,cache,opts)
-                    rc,err=execute(args,logdir/f'{idx:05d}.log')
+                    report(.12,'decode' if kind=='bank' else 'load')
+                    rc,err=execute(args,logdir/f'{idx:05d}.log',kind,report)
+                    report(.83,'metadata')
                     if STOP.is_set():return
                     for x in out.rglob('*.xml'):
                         dest=logdir/f'{idx:05d}-{safe_name(x.stem)}.xml';shutil.copyfile(x,dest)
                     index=metadata_index(out.rglob('*.xml'))
+                    report(.85,'hash')
+                    prepared=prepare_ingest(out,origin,classifier,index,report)
+                    if STOP.is_set():return
+                    report(.95,'wait')
                     with writer,connect(root) as local:
                         if STOP.is_set():return
-                        n,rejected=ingest(local,root,out,origin,run,move=True,classifier=classifier,enabled=c.get('classify',True),index=index)
+                        n,rejected=ingest(local,root,out,origin,run,move=True,classifier=classifier,enabled=c.get('classify',True),index=index,prepared=prepared,callback=report)
                         if not (rc or err or rejected) and not c['test'] and not STOP.is_set():
                             local.execute('INSERT OR REPLACE INTO jobs(key,fingerprint) VALUES(?,?)',(key,fp));local.commit()
                     if rc or err or rejected:
                         with LOCK:STATE['errors']+=1
                         log(f'Batch {idx}: errors/unconverted items (exit={rc}); successful output retained, retry next time. / 有錯誤，保留成功結果。')
+                    completed=not STOP.is_set();success=not (rc or err or rejected)
                     log(f'Batch {idx}: {n} unique assets added / 新增 {n} 個素材')
                 except Exception as e:
+                    completed=not STOP.is_set()
                     with LOCK:STATE['errors']+=1
                     log(f'Batch {idx} failed / 批次失敗：{e}')
                 finally:
                     shutil.rmtree(work,ignore_errors=True)
-                    with LOCK:
-                        STATE['done']+=1
-                        STATE['message']=f"{STATE['done']}/{len(jobs)}"
-            entries=list(enumerate(jobs,1))
+                    if completed:
+                        report(1,'done' if success else 'failed')
+                        with LOCK:
+                            STATE['done']+=1
+                            STATE['message']=f"{STATE['done']}/{len(jobs)}"
+                    else:
+                        report(0,'stopped')
             if fast:
                 # Separate lanes keep long Unity operations from blocking FMOD extraction.
                 with ThreadPoolExecutor(max_workers=unity_workers) as unity_pool, ThreadPoolExecutor(max_workers=bank_workers) as bank_pool:
@@ -402,7 +532,7 @@ def worker(c,root,sources,exe,vgm):
             update(message='Stopped / 已停止' if STOP.is_set() else 'Finished with warnings / 完成（請檢查錯誤與日誌）' if STATE['errors'] else 'Finished / 完成')
     except Exception as e:log(f'Job failed / 工作失敗：{e}');update(message='Failed / 失敗',errors=STATE['errors']+1)
     finally:
-        shutil.rmtree(scratch,ignore_errors=True);update(running=False)
+        shutil.rmtree(scratch,ignore_errors=True);progress_finish()
 
 def default_config():
     home=Path.home();cache=home/'AppData/LocalLow/Unity/ProjectMoon_LimbusCompany';game=''

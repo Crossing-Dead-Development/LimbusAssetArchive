@@ -69,7 +69,7 @@ The simplest way to get identical payloads is an administrative extract of a
 released MSI:
 
 ```powershell
-msiexec /a LimbusAssetArchive-0.3.6-en-US-x64.msi TARGETDIR=C:\lae-extract /qn
+msiexec /a LimbusAssetArchive-0.3.7-en-US-x64.msi TARGETDIR=C:\lae-extract /qn
 ```
 
 Then copy the extracted program files into `app/`.

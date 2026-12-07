@@ -43,8 +43,9 @@ class Classifier:
             path=norm(export_path)
             found=re.search(r'(?:^|/)assets/',path,re.I)
             if found:source=path[found.start():].lstrip('/')
+        source_lower=source.lower()
         for prefix,cat,allowed in self.rules:
-            if types & allowed and source.lower().startswith(prefix):
+            if source_lower.startswith(prefix) and types & allowed:
                 suffix=source[len(prefix):]
                 parts=segments(suffix)
                 # XML container ends at original file/prefab. For export paths,
