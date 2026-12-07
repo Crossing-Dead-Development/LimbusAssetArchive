@@ -1,0 +1,1136 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.3" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
+    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeMessage)" IgnoreLanguage="yes" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="AppIcon" SourceFile="app\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CrossingDeadFolder" Name="Crossing Dead">
+        <Directory Id="INSTALLFOLDER" Name="Limbus Asset Archive">
+          <Directory Id="D4235227b51436ad86d07c7cf" Name="python">
+            <Component Id="Ce38fb1ac15f032b946cc272b" Guid="0df72343-4f84-5a59-a9da-1085a090f408" Bitness="always64">
+              <File Id="Fe38fb1ac15f032b946cc272b" Source="app\python\LICENSE.txt" KeyPath="yes" />
+            </Component>
+            <Component Id="Cb7296c149ea2886492be6fda" Guid="adb123c2-186c-541f-9d81-4825989371bd" Bitness="always64">
+              <File Id="Fb7296c149ea2886492be6fda" Source="app\python\_asyncio.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C17b4feb8b7753b14be1f733d" Guid="aa7486d0-609c-5412-8d35-888ae476d32b" Bitness="always64">
+              <File Id="F17b4feb8b7753b14be1f733d" Source="app\python\_bz2.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Cb97de8a60d93f397dae8ea46" Guid="c0338cf4-3949-5b4c-8a0d-ae348622afbf" Bitness="always64">
+              <File Id="Fb97de8a60d93f397dae8ea46" Source="app\python\_ctypes.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C05292fd5989da832bfad5f68" Guid="2617bd85-7969-5847-879b-5b531d1e5d9c" Bitness="always64">
+              <File Id="F05292fd5989da832bfad5f68" Source="app\python\_decimal.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C0bc5f7344c495b48d8ab26ff" Guid="3175d0ef-3e09-570f-b932-24c9134906c0" Bitness="always64">
+              <File Id="F0bc5f7344c495b48d8ab26ff" Source="app\python\_elementtree.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C057fe822f76c710857a77f80" Guid="1c869532-4192-524e-8e32-50a7f16337fc" Bitness="always64">
+              <File Id="F057fe822f76c710857a77f80" Source="app\python\_hashlib.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C7dbf67e5a34a5e596e81ba9d" Guid="e28d84fb-187d-5a8d-8961-df5c81644f6f" Bitness="always64">
+              <File Id="F7dbf67e5a34a5e596e81ba9d" Source="app\python\_lzma.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Cfab2afb86dd4878a7ac5bff0" Guid="fafb58e9-22ae-5f40-b4b8-160d95871f25" Bitness="always64">
+              <File Id="Ffab2afb86dd4878a7ac5bff0" Source="app\python\_multiprocessing.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C6344f72bf8c5b8628c4daa60" Guid="b49868c9-dac3-5c26-99f3-3d9f8563df9a" Bitness="always64">
+              <File Id="F6344f72bf8c5b8628c4daa60" Source="app\python\_overlapped.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Cc97493959435925c100f5c0a" Guid="25652eaf-3e17-5d57-84c6-bc83a83068eb" Bitness="always64">
+              <File Id="Fc97493959435925c100f5c0a" Source="app\python\_queue.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C905577ca6b60ea6d10326458" Guid="cb48d30e-0a4d-590f-8dab-6c68429aae96" Bitness="always64">
+              <File Id="F905577ca6b60ea6d10326458" Source="app\python\_remote_debugging.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C98e474a54d6978cf2ff0b0cb" Guid="467f5a80-2772-50ac-87f4-4d02a802d5c9" Bitness="always64">
+              <File Id="F98e474a54d6978cf2ff0b0cb" Source="app\python\_socket.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C577386e9cff9f7581d26418a" Guid="ea7f4260-9b98-5970-8a57-1f7cdd16b9fa" Bitness="always64">
+              <File Id="F577386e9cff9f7581d26418a" Source="app\python\_sqlite3.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C2dcd8ce16bc48225c6b09b92" Guid="15eccd8f-683e-5738-9f8a-176fbaa21754" Bitness="always64">
+              <File Id="F2dcd8ce16bc48225c6b09b92" Source="app\python\_ssl.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Caf9d7d5d23f88987ac072fb7" Guid="69c53f85-ce0d-5244-a9b3-f4ffc4e515a4" Bitness="always64">
+              <File Id="Faf9d7d5d23f88987ac072fb7" Source="app\python\_uuid.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Ce3436b0d6d46724bf97e1a12" Guid="ec1c3c33-7529-54e5-8744-ccc9e3cf56a0" Bitness="always64">
+              <File Id="Fe3436b0d6d46724bf97e1a12" Source="app\python\_wmi.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Cd1e7efc49ecc4eeb63ac89f1" Guid="52912ee3-bf79-5d6c-a2bd-649ff11a8455" Bitness="always64">
+              <File Id="Fd1e7efc49ecc4eeb63ac89f1" Source="app\python\_zoneinfo.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Cf45439ffd267e1cbbf26f73c" Guid="968c40f3-6e43-5029-8e4e-e874f0752c76" Bitness="always64">
+              <File Id="Ff45439ffd267e1cbbf26f73c" Source="app\python\_zstd.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Cc15eab6bcb12ecaf1871e3ec" Guid="88231c7f-3f79-5eac-ba64-48c16a12830b" Bitness="always64">
+              <File Id="Fc15eab6bcb12ecaf1871e3ec" Source="app\python\libcrypto-3.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="C6c509aeb7e36c276a43af511" Guid="7da7b95c-51fe-525d-a4fd-a80f16d30cd8" Bitness="always64">
+              <File Id="F6c509aeb7e36c276a43af511" Source="app\python\libffi-8.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="C62dd367c0c4a9946e2424578" Guid="6fa7d692-0ff7-5928-837d-8fd601a4c419" Bitness="always64">
+              <File Id="F62dd367c0c4a9946e2424578" Source="app\python\libssl-3.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="Cda4c34e6b06ae3b3e3a6174c" Guid="65eced21-7970-54f5-b91e-50584f45c37d" Bitness="always64">
+              <File Id="Fda4c34e6b06ae3b3e3a6174c" Source="app\python\libtommath.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="C38b0042b67182f8e81522afd" Guid="6efd0763-9fe3-5055-a346-edabe64d3abd" Bitness="always64">
+              <File Id="F38b0042b67182f8e81522afd" Source="app\python\pyexpat.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C1f6bb3fd50cab6fb2227d5a6" Guid="f2a94dfb-7fd9-51e5-a83c-964e1afd6d26" Bitness="always64">
+              <File Id="F1f6bb3fd50cab6fb2227d5a6" Source="app\python\python.cat" KeyPath="yes" />
+            </Component>
+            <Component Id="C5a8bd0fdf232890b3d7d385b" Guid="6679f4db-f401-5a8c-8bcd-848dfb3e2754" Bitness="always64">
+              <File Id="F5a8bd0fdf232890b3d7d385b" Source="app\python\python.exe" KeyPath="yes" />
+            </Component>
+            <Component Id="C2278e5158de58f3606520a2c" Guid="522deac2-46cc-5672-ac72-fe40a7a01415" Bitness="always64">
+              <File Id="F2278e5158de58f3606520a2c" Source="app\python\python3.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="C60bd7118cc21c398abc40574" Guid="2832ad21-f5f5-5636-b4c3-8655a1a1d19e" Bitness="always64">
+              <File Id="F60bd7118cc21c398abc40574" Source="app\python\python314._pth" KeyPath="yes" />
+            </Component>
+            <Component Id="C7dea0ded6d76dfd1640d4adf" Guid="d00e75dc-4532-5128-9bb2-64f2e8c5dd74" Bitness="always64">
+              <File Id="F7dea0ded6d76dfd1640d4adf" Source="app\python\python314.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="Cf247a0f6f73b6fc102ebed1b" Guid="18c9f9df-d403-555d-b8bb-1636689575a9" Bitness="always64">
+              <File Id="Ff247a0f6f73b6fc102ebed1b" Source="app\python\python314.zip" KeyPath="yes" />
+            </Component>
+            <Component Id="C75d0c300aa77badf1e83fae4" Guid="297dbb8e-e021-5736-819d-52128235dc7e" Bitness="always64">
+              <File Id="F75d0c300aa77badf1e83fae4" Source="app\python\pythonw.exe" KeyPath="yes" />
+            </Component>
+            <Component Id="Cd7ddd9b96fae8b7d683397e2" Guid="5f7a83e3-35f2-52e3-8395-3e2ca11109b1" Bitness="always64">
+              <File Id="Fd7ddd9b96fae8b7d683397e2" Source="app\python\select.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="C6f7052e1beca4874371bc3fd" Guid="38b2f0e6-1a4e-5a8b-8f9d-6a4176ad0b98" Bitness="always64">
+              <File Id="F6f7052e1beca4874371bc3fd" Source="app\python\sqlite3.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="C00333363069677a8ecb90fa0" Guid="25c6a131-ae64-5461-a7a4-4d1bd7c85b1f" Bitness="always64">
+              <File Id="F00333363069677a8ecb90fa0" Source="app\python\unicodedata.pyd" KeyPath="yes" />
+            </Component>
+            <Component Id="Ca6b0f3891b00b603b962b356" Guid="df89a383-5a57-55c8-990f-56b3e321a222" Bitness="always64">
+              <File Id="Fa6b0f3891b00b603b962b356" Source="app\python\vcruntime140.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="C798e0a74f51cc37fa8e9e12d" Guid="eb3ab090-a2de-54c5-8067-b61d23e409a9" Bitness="always64">
+              <File Id="F798e0a74f51cc37fa8e9e12d" Source="app\python\vcruntime140_1.dll" KeyPath="yes" />
+            </Component>
+            <Component Id="C6337e970b9a122054a5ca7a3" Guid="1ee7e2f4-33dd-5cb4-9840-0897559dfd69" Bitness="always64">
+              <File Id="F6337e970b9a122054a5ca7a3" Source="app\python\winsound.pyd" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="Df2e18ffc17e2595362b5468a" Name="runtime">
+            <Directory Id="D96cddd862b4f1abcf4779083" Name="shared">
+              <Directory Id="D97ec7bfb80e5b60e7b19b87a" Name="Microsoft.NETCore.App">
+                <Directory Id="Dd0e53a15d28e92c8588daa23" Name="10.0.15">
+                  <Component Id="C09f974853930453233efcb70" Guid="c284d238-8ea4-55be-8dc6-319f3d2d598f" Bitness="always64">
+                    <File Id="F09f974853930453233efcb70" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\.version" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C20301d6cbff3f7fdaff00c11" Guid="2ae083e8-b6c3-5404-bd11-ffb32c35509f" Bitness="always64">
+                    <File Id="F20301d6cbff3f7fdaff00c11" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.CSharp.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0f81cd87119b637ee8d5cc89" Guid="883b4880-8b78-507a-9716-e16729862670" Bitness="always64">
+                    <File Id="F0f81cd87119b637ee8d5cc89" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.DiaSymReader.Native.amd64.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb01447c5725c03d84ba0d6fc" Guid="346bbe72-5fd6-5683-a093-86ad75159424" Bitness="always64">
+                    <File Id="Fb01447c5725c03d84ba0d6fc" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.NETCore.App.deps.json" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ca4b0da4c432af2d7ef5adf5d" Guid="69468f5a-1d38-5808-bc38-674c3213b29b" Bitness="always64">
+                    <File Id="Fa4b0da4c432af2d7ef5adf5d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.NETCore.App.runtimeconfig.json" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9ccc7fe9b4bf4b802c40bbe7" Guid="a98e6102-448f-5772-ae52-570544c2d855" Bitness="always64">
+                    <File Id="F9ccc7fe9b4bf4b802c40bbe7" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.VisualBasic.Core.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C06c732e1ebd4796b45e1e1b3" Guid="2f1de850-8b6d-5291-b0da-07012c3bd6f5" Bitness="always64">
+                    <File Id="F06c732e1ebd4796b45e1e1b3" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.VisualBasic.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C61bf606ff083066f6cd3c90d" Guid="0750a171-2143-5b95-a661-21e6bf0de41a" Bitness="always64">
+                    <File Id="F61bf606ff083066f6cd3c90d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.Win32.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ccf416c7631e608f2b0f317b2" Guid="2a10e033-4753-5557-ac9e-31ba7cb4e0a4" Bitness="always64">
+                    <File Id="Fcf416c7631e608f2b0f317b2" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\Microsoft.Win32.Registry.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ce19629aaa0f1e42677b61032" Guid="c8dea613-96d6-579e-bf4c-599e28ae6ac8" Bitness="always64">
+                    <File Id="Fe19629aaa0f1e42677b61032" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.AppContext.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4a9a7b12679ac700854e6664" Guid="e018568e-03c7-597a-97a5-0935c35ae6c9" Bitness="always64">
+                    <File Id="F4a9a7b12679ac700854e6664" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Buffers.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C162ed7bd9f8b5a20c3b1d15b" Guid="a2669e41-b73e-57c6-8038-cd5d83b8cbd1" Bitness="always64">
+                    <File Id="F162ed7bd9f8b5a20c3b1d15b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Collections.Concurrent.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ca53bf3bdec10b81a3dc98bf2" Guid="afe82152-27fe-5780-875a-ef7bf791faa7" Bitness="always64">
+                    <File Id="Fa53bf3bdec10b81a3dc98bf2" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Collections.Immutable.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb56d9605cabbd63b7a72e431" Guid="cd2fe456-5fe6-592e-8c27-69647bd12d97" Bitness="always64">
+                    <File Id="Fb56d9605cabbd63b7a72e431" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Collections.NonGeneric.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C82296bc8fde69430d2c92f20" Guid="b537c397-4458-5664-ba67-59ad04c7d703" Bitness="always64">
+                    <File Id="F82296bc8fde69430d2c92f20" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Collections.Specialized.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cc26501200021c6ea81668fa0" Guid="dd53d181-7c76-5d62-b517-2d1bbc973aed" Bitness="always64">
+                    <File Id="Fc26501200021c6ea81668fa0" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Collections.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ccfae5355e8ce815724052043" Guid="ace576f2-7137-58c2-8222-e30e211a9b2e" Bitness="always64">
+                    <File Id="Fcfae5355e8ce815724052043" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ComponentModel.Annotations.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9363e29e2c93fc5b4bd4a47c" Guid="671adb36-2cc1-53a7-a17b-b9d6a480d787" Bitness="always64">
+                    <File Id="F9363e29e2c93fc5b4bd4a47c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ComponentModel.DataAnnotations.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cfa9fa3aa63580f5ea889bec0" Guid="1a1fdd76-0d7d-5a64-9bf8-5c14ff88fd9c" Bitness="always64">
+                    <File Id="Ffa9fa3aa63580f5ea889bec0" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ComponentModel.EventBasedAsync.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C71975f0fd55c3d11fbcf137c" Guid="aca71d72-760f-54c6-b9aa-0e531b34d222" Bitness="always64">
+                    <File Id="F71975f0fd55c3d11fbcf137c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ComponentModel.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Caf2cfd6d0e4548a5c8ecd53d" Guid="3cfc962d-4942-5d6c-9439-2806640059ea" Bitness="always64">
+                    <File Id="Faf2cfd6d0e4548a5c8ecd53d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ComponentModel.TypeConverter.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0122bd69e43509cf30e2943c" Guid="5bd48eeb-1916-5d65-bb53-143dc721d669" Bitness="always64">
+                    <File Id="F0122bd69e43509cf30e2943c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ComponentModel.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C594119e9b46ccc4db46209bd" Guid="8b2d5b2a-9946-5fdd-a406-c98559621e34" Bitness="always64">
+                    <File Id="F594119e9b46ccc4db46209bd" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Configuration.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0ef2e89b75e6cd230862e9e5" Guid="a2acb528-7be0-520e-ba86-0917b07753e5" Bitness="always64">
+                    <File Id="F0ef2e89b75e6cd230862e9e5" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Console.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C1ed57f02c930b8078bb5a606" Guid="c0d51c01-089a-58d7-b589-e29cefec4075" Bitness="always64">
+                    <File Id="F1ed57f02c930b8078bb5a606" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Core.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9819c286a6ef7d7200e04eb9" Guid="621e39f5-e14d-5958-9b34-7527e9795e7f" Bitness="always64">
+                    <File Id="F9819c286a6ef7d7200e04eb9" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Data.Common.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cbde4d4e695fc0832229a4e63" Guid="fd9bc5d4-a81b-503b-b92c-ecd37e6776aa" Bitness="always64">
+                    <File Id="Fbde4d4e695fc0832229a4e63" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Data.DataSetExtensions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb7b29e06a2608238d5cf83d1" Guid="a1693ea1-e2d7-506b-816c-9dd08e6754d9" Bitness="always64">
+                    <File Id="Fb7b29e06a2608238d5cf83d1" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Data.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C8824f047b1a29b67c4b8a060" Guid="a7ac32e7-39eb-5813-b7e6-0e6dc14272b8" Bitness="always64">
+                    <File Id="F8824f047b1a29b67c4b8a060" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.Contracts.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ca0d3399d826c6b0fe6f1005f" Guid="2962b709-405d-5f16-97ce-f92a2295943d" Bitness="always64">
+                    <File Id="Fa0d3399d826c6b0fe6f1005f" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.Debug.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9c6d85b8107b07df816ef501" Guid="b7002733-e18c-5df8-bb42-f20703ea9bb8" Bitness="always64">
+                    <File Id="F9c6d85b8107b07df816ef501" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.DiagnosticSource.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb4f5e93e3112a6b83d71a103" Guid="131c820d-c5bc-557f-846a-cdd31ff8e46e" Bitness="always64">
+                    <File Id="Fb4f5e93e3112a6b83d71a103" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.FileVersionInfo.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C05be7efb2565c97a8a420eb4" Guid="f63bdf43-2379-5123-83fd-bda464562fef" Bitness="always64">
+                    <File Id="F05be7efb2565c97a8a420eb4" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.Process.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ceb7ee9127302b2484f2715b0" Guid="652188d1-fa26-5eb7-bf68-f3d951cc200e" Bitness="always64">
+                    <File Id="Feb7ee9127302b2484f2715b0" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.StackTrace.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C26656226e78737bdefa9a76a" Guid="1a3cb0b0-4ff3-5edb-9b28-768f42723f27" Bitness="always64">
+                    <File Id="F26656226e78737bdefa9a76a" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.TextWriterTraceListener.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C3d47db2d0a4e701cbcc11d68" Guid="7d84d102-a88b-5be8-a54a-f2347e142090" Bitness="always64">
+                    <File Id="F3d47db2d0a4e701cbcc11d68" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.Tools.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd955ac8113df6d22036b9cb7" Guid="9de00498-cac4-539b-b2e0-4c8584356773" Bitness="always64">
+                    <File Id="Fd955ac8113df6d22036b9cb7" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.TraceSource.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ce4d6d3f650d46ab4d359c668" Guid="96d18eb3-6ddb-5d33-ab5f-c6e96d89c8eb" Bitness="always64">
+                    <File Id="Fe4d6d3f650d46ab4d359c668" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Diagnostics.Tracing.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C62277461442198539f2adbed" Guid="4e504cbc-15cd-549a-90d8-07010724a622" Bitness="always64">
+                    <File Id="F62277461442198539f2adbed" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Drawing.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C988c5d56731aebfe6e364b74" Guid="2b411a80-591e-5eae-b4ca-376a7a5d5a23" Bitness="always64">
+                    <File Id="F988c5d56731aebfe6e364b74" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Drawing.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9f970ffa7a6d66fe7eb741f9" Guid="fcbedaf7-ff92-5823-8ba2-93c0cdf5c61a" Bitness="always64">
+                    <File Id="F9f970ffa7a6d66fe7eb741f9" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Dynamic.Runtime.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C445a1c545fab89be2b7fbae6" Guid="fcd7aa77-32bd-58a0-a44d-504493d4ed44" Bitness="always64">
+                    <File Id="F445a1c545fab89be2b7fbae6" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Formats.Asn1.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4bb87dae5dfd313f44765c9c" Guid="37b9d18a-c43c-582d-b89c-e24327319d0c" Bitness="always64">
+                    <File Id="F4bb87dae5dfd313f44765c9c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Formats.Tar.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ccdc5d5502a0448e24cf309df" Guid="d126ddf3-839b-583b-9d6d-a4f6d7fb7a55" Bitness="always64">
+                    <File Id="Fcdc5d5502a0448e24cf309df" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Globalization.Calendars.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C19b083d14db62b2ff4a82937" Guid="f9b90f17-9509-5c49-97c0-0fa59d9202e8" Bitness="always64">
+                    <File Id="F19b083d14db62b2ff4a82937" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Globalization.Extensions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0f1f9a250824e120d8ceba25" Guid="ebf8ba00-fb10-5351-beaa-fed24715aab8" Bitness="always64">
+                    <File Id="F0f1f9a250824e120d8ceba25" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Globalization.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C64d1819588c094866709d9f3" Guid="5bac00e6-f59a-5af5-86dd-3b8b345e0333" Bitness="always64">
+                    <File Id="F64d1819588c094866709d9f3" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Compression.Brotli.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C7140ad8e800af206c7fcb7b9" Guid="ab1d97a2-bade-5fc8-8acd-32061f4945e2" Bitness="always64">
+                    <File Id="F7140ad8e800af206c7fcb7b9" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Compression.FileSystem.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cac5001c63bac673057472542" Guid="3b334057-0fb8-5ca2-a583-ef456308427a" Bitness="always64">
+                    <File Id="Fac5001c63bac673057472542" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Compression.Native.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb5b8d57e671d96f95e466cdf" Guid="b222b991-5e53-5706-870e-d6d841d04cc8" Bitness="always64">
+                    <File Id="Fb5b8d57e671d96f95e466cdf" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Compression.ZipFile.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C6aa36039348a8002c23c2a98" Guid="149a3891-6cdf-5a6a-984f-9fa82604347e" Bitness="always64">
+                    <File Id="F6aa36039348a8002c23c2a98" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Compression.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C991d2f24bbdd89dd4e44042e" Guid="fc4c55b8-bbc4-53a0-b790-49d443497a8f" Bitness="always64">
+                    <File Id="F991d2f24bbdd89dd4e44042e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.FileSystem.AccessControl.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C3591b863828afc8b471dffd3" Guid="5a1897fe-8acc-5de2-aea2-3350f5b9fbfc" Bitness="always64">
+                    <File Id="F3591b863828afc8b471dffd3" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.FileSystem.DriveInfo.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C89f384cc49b93a41fab9b9ee" Guid="b6ac1099-6f59-5d09-adb0-80fd6c786e9b" Bitness="always64">
+                    <File Id="F89f384cc49b93a41fab9b9ee" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.FileSystem.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cbce6f3119351630be9fbb991" Guid="908ff33d-5046-5df0-9fc1-de2817bbf884" Bitness="always64">
+                    <File Id="Fbce6f3119351630be9fbb991" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.FileSystem.Watcher.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ce5cca82ec4c994d93bbb9d5f" Guid="6dd01fe8-cfe2-589a-b9a4-afe4a8a20bd0" Bitness="always64">
+                    <File Id="Fe5cca82ec4c994d93bbb9d5f" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.FileSystem.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0d291d314dfdfc04f72e607d" Guid="fd4d46dc-73c7-5674-9f81-4a769ceaf743" Bitness="always64">
+                    <File Id="F0d291d314dfdfc04f72e607d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.IsolatedStorage.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C54c4a344bc31843794b30707" Guid="85360b6d-71bd-5e56-89ed-5f3190a1c6c8" Bitness="always64">
+                    <File Id="F54c4a344bc31843794b30707" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.MemoryMappedFiles.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C1784dbac432e649dc8729a21" Guid="7de06bc2-bf56-5862-9737-36a8bf57f7c5" Bitness="always64">
+                    <File Id="F1784dbac432e649dc8729a21" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Pipelines.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C45bfc5f2f4329436309201f6" Guid="6455b37a-395d-51a1-9f22-ffc012146d1e" Bitness="always64">
+                    <File Id="F45bfc5f2f4329436309201f6" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Pipes.AccessControl.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C2855f5aaaa1fa4b6750ed889" Guid="053a6c57-b87d-5399-810d-fb468d9037c6" Bitness="always64">
+                    <File Id="F2855f5aaaa1fa4b6750ed889" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.Pipes.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C6e70c76139cfaa0a324191de" Guid="ab0b7919-115b-5212-a7f5-7ddc749ac180" Bitness="always64">
+                    <File Id="F6e70c76139cfaa0a324191de" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.UnmanagedMemoryStream.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C69b11ab2dd44d6f0361daf0b" Guid="ba599c02-7828-5e7d-8ed2-c9e284feeadb" Bitness="always64">
+                    <File Id="F69b11ab2dd44d6f0361daf0b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.IO.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C23ed7b66735d1743ce2d00c3" Guid="d5e723e4-3ff8-5f18-9bf0-4ba72c706098" Bitness="always64">
+                    <File Id="F23ed7b66735d1743ce2d00c3" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Linq.AsyncEnumerable.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9d23ec623fd1e54835aec64e" Guid="b0b56989-ef41-5099-8eca-bc7741c65fd6" Bitness="always64">
+                    <File Id="F9d23ec623fd1e54835aec64e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Linq.Expressions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C3b9496d063b2dac63003c23a" Guid="5553882b-fe2a-5790-ad52-208e99f05f0e" Bitness="always64">
+                    <File Id="F3b9496d063b2dac63003c23a" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Linq.Parallel.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9c46dbb69aa88f6596affcdf" Guid="0c276e3f-51ba-566d-aa58-08bb33413541" Bitness="always64">
+                    <File Id="F9c46dbb69aa88f6596affcdf" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Linq.Queryable.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb57394794f286972b49a3077" Guid="13b5fbc1-d88d-5364-97a6-01d7aa61b738" Bitness="always64">
+                    <File Id="Fb57394794f286972b49a3077" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Linq.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C8c5d8d1df36274eeca316d73" Guid="4c62acab-b6e6-5e7e-9c31-f07578364741" Bitness="always64">
+                    <File Id="F8c5d8d1df36274eeca316d73" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Memory.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C00bda28ea87f9f11a2bd9395" Guid="f44f7114-c0ad-57eb-838f-3d931ffe49d4" Bitness="always64">
+                    <File Id="F00bda28ea87f9f11a2bd9395" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Http.Json.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cfe05b0dedf5c909923057f7e" Guid="81664c84-f8f4-5402-9de4-b8e7ba75cef9" Bitness="always64">
+                    <File Id="Ffe05b0dedf5c909923057f7e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Http.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cee2711f5fa2d614c12170fb2" Guid="f1fbf982-50f1-5111-b496-fb21fd83f103" Bitness="always64">
+                    <File Id="Fee2711f5fa2d614c12170fb2" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.HttpListener.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0e80fac520cb5b9810f2416a" Guid="a15db7a3-e5d5-522d-90e7-99b4612966ed" Bitness="always64">
+                    <File Id="F0e80fac520cb5b9810f2416a" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Mail.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C41abe5f2ec33a23e62d37d2f" Guid="15ea7735-87b6-574d-baf5-b9d18448ab6a" Bitness="always64">
+                    <File Id="F41abe5f2ec33a23e62d37d2f" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.NameResolution.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C1846b972030de24d0458b8b1" Guid="d90efc5a-9238-5d28-a1ce-772d8858bc66" Bitness="always64">
+                    <File Id="F1846b972030de24d0458b8b1" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.NetworkInformation.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C335b4dc713ac601f6d61d976" Guid="c2269198-de17-5922-821f-30f8d37e169d" Bitness="always64">
+                    <File Id="F335b4dc713ac601f6d61d976" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Ping.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4b11baeada2afcd61694c104" Guid="185a69d4-aad2-5a06-8f09-18085be14de3" Bitness="always64">
+                    <File Id="F4b11baeada2afcd61694c104" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cffe632f7cc10ef60786bfa1b" Guid="847ef788-ba41-519b-998e-7ea6cdec9a72" Bitness="always64">
+                    <File Id="Fffe632f7cc10ef60786bfa1b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Quic.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cdcc6adc725218300a97ff3c0" Guid="2f4d3a07-dad7-5411-a3a0-1ab9bb612094" Bitness="always64">
+                    <File Id="Fdcc6adc725218300a97ff3c0" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Requests.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd0c2119be06840de21b8531d" Guid="405db0bc-88af-5061-a929-29de4552da89" Bitness="always64">
+                    <File Id="Fd0c2119be06840de21b8531d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Security.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cc9716680fa2cf1fa98434f8e" Guid="d2ed81dc-38cc-57d1-8c09-0db70c84d0ec" Bitness="always64">
+                    <File Id="Fc9716680fa2cf1fa98434f8e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.ServerSentEvents.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C917071620ffce9a4630fdd7c" Guid="fa16836b-67d3-57c5-9f40-f8799f5cd22c" Bitness="always64">
+                    <File Id="F917071620ffce9a4630fdd7c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.ServicePoint.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C65fed21a6b7430c9b74831f8" Guid="697d09fc-e502-542c-a66f-c52ab0062965" Bitness="always64">
+                    <File Id="F65fed21a6b7430c9b74831f8" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.Sockets.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C1810d3b5b345c5b1cf6ec67e" Guid="1e98d489-0961-5290-94d0-3715627ffce4" Bitness="always64">
+                    <File Id="F1810d3b5b345c5b1cf6ec67e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.WebClient.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cdea5c429ace3598c753f556e" Guid="084abcb4-f0cb-5a4f-a0e5-5ff49bff9183" Bitness="always64">
+                    <File Id="Fdea5c429ace3598c753f556e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.WebHeaderCollection.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C23f4b7b2d5b0dedf09d2ded1" Guid="7d5bb252-306b-5db5-8525-6accc3fdaa9c" Bitness="always64">
+                    <File Id="F23f4b7b2d5b0dedf09d2ded1" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.WebProxy.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C2c7eff98b016d556660f71c1" Guid="8b6a7432-f50c-5650-b7c8-a28c97b3d961" Bitness="always64">
+                    <File Id="F2c7eff98b016d556660f71c1" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.WebSockets.Client.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cbdf4699ce46f66c262f2cfc9" Guid="d65aabc0-a8a5-5007-87e5-347449f61459" Bitness="always64">
+                    <File Id="Fbdf4699ce46f66c262f2cfc9" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.WebSockets.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cbe6345e3272499c6b7c9291b" Guid="1747293c-7496-5726-a1ae-0f794229247b" Bitness="always64">
+                    <File Id="Fbe6345e3272499c6b7c9291b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Net.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ceaa876b9797445071e0d0944" Guid="310eead8-23c3-5f8f-a21a-276df07a178d" Bitness="always64">
+                    <File Id="Feaa876b9797445071e0d0944" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Numerics.Vectors.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb796e8dc0a7c9da1ab07c1ea" Guid="39f1ccdb-1f7d-53c1-9985-5eb383ef8580" Bitness="always64">
+                    <File Id="Fb796e8dc0a7c9da1ab07c1ea" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Numerics.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9ecb49f0a6b0dde00130fd62" Guid="7038277f-b796-567d-b31b-4a083e0490c6" Bitness="always64">
+                    <File Id="F9ecb49f0a6b0dde00130fd62" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ObjectModel.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C84986792260f5895c6152f9a" Guid="a452d80a-32ed-5db3-8109-df7d3fd6cc9a" Bitness="always64">
+                    <File Id="F84986792260f5895c6152f9a" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Private.CoreLib.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Caffaa21c560e99f62ad57898" Guid="c2a6c1fa-7453-5f6b-b0cd-d59ce12d9021" Bitness="always64">
+                    <File Id="Faffaa21c560e99f62ad57898" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Private.DataContractSerialization.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C5f369627d3c0d6b6d2f469c3" Guid="258da595-6451-514d-9abb-57dc106766bc" Bitness="always64">
+                    <File Id="F5f369627d3c0d6b6d2f469c3" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Private.Uri.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C5a5fa1a796328e7752cd77f8" Guid="76b4adcd-0140-58e8-ab65-bba9b99717ac" Bitness="always64">
+                    <File Id="F5a5fa1a796328e7752cd77f8" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Private.Xml.Linq.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C37379849e517a020dba0b962" Guid="f08184f9-4ebd-5d93-9a96-1e7527784d06" Bitness="always64">
+                    <File Id="F37379849e517a020dba0b962" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Private.Xml.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C5c96404ba07461a669f00353" Guid="f4d0db28-49a1-5102-ada1-ae790e340763" Bitness="always64">
+                    <File Id="F5c96404ba07461a669f00353" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.DispatchProxy.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C14ded5af5a56ec3c5da5c8b0" Guid="75da9bfb-4885-5c3f-a3f6-d8b58b2cc8a8" Bitness="always64">
+                    <File Id="F14ded5af5a56ec3c5da5c8b0" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.Emit.ILGeneration.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C01344a657913393f60fa0442" Guid="24f8b337-e69a-5795-97f1-cfb0fdb39e4d" Bitness="always64">
+                    <File Id="F01344a657913393f60fa0442" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.Emit.Lightweight.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C877ccb8332d8cfc458c4825b" Guid="00638a47-4113-5f40-9d64-8f8c62cb54c3" Bitness="always64">
+                    <File Id="F877ccb8332d8cfc458c4825b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.Emit.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C6b6757177d7b9c6ad6181c08" Guid="27edef2c-b42d-52a7-a903-cc613a739b26" Bitness="always64">
+                    <File Id="F6b6757177d7b9c6ad6181c08" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.Extensions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd49a97d4f4242b21451daf01" Guid="dfd3d5f7-13c3-555c-929f-7462e5bcb3f8" Bitness="always64">
+                    <File Id="Fd49a97d4f4242b21451daf01" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.Metadata.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C73a27659780b3099ad6d6230" Guid="48863feb-f610-5f03-b6eb-93304730bbe7" Bitness="always64">
+                    <File Id="F73a27659780b3099ad6d6230" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C29cb9fc689ffc616d9219699" Guid="a4bb27f7-900d-5b4d-bbc6-d2dd2139824a" Bitness="always64">
+                    <File Id="F29cb9fc689ffc616d9219699" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.TypeExtensions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C421671f5d9852b9d8fb7c2d6" Guid="7f20ef37-328b-5df5-b0a8-1ffdb0afd3ca" Bitness="always64">
+                    <File Id="F421671f5d9852b9d8fb7c2d6" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Reflection.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C5d15b46a709ab33c45097427" Guid="d5cefe53-6c64-5196-8d43-5a54afbb86c0" Bitness="always64">
+                    <File Id="F5d15b46a709ab33c45097427" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Resources.Reader.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cfea3db1ef8ac35fc2fe78825" Guid="9b55c28a-1828-57a5-b4a8-56f62b7ce8ee" Bitness="always64">
+                    <File Id="Ffea3db1ef8ac35fc2fe78825" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Resources.ResourceManager.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4f42e85b06d128a41ce1f1c7" Guid="b92520b8-3697-5adc-bf13-3e2ad6caee0a" Bitness="always64">
+                    <File Id="F4f42e85b06d128a41ce1f1c7" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Resources.Writer.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0a0b7119f240ba65c06403d5" Guid="770b6f22-2c27-5962-a9eb-a98a2005df0c" Bitness="always64">
+                    <File Id="F0a0b7119f240ba65c06403d5" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.CompilerServices.Unsafe.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C89edbee467ff5bdb5cf767bf" Guid="5b891588-2950-59ef-a457-3e20ed24614a" Bitness="always64">
+                    <File Id="F89edbee467ff5bdb5cf767bf" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.CompilerServices.VisualC.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cf999532dae156ed97d71ff13" Guid="ac7109c1-ed74-588b-bb39-719b70046bee" Bitness="always64">
+                    <File Id="Ff999532dae156ed97d71ff13" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Extensions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C131da3744b90b50f38bd8589" Guid="948cdb3a-6e91-52f2-afd1-e3ed98d72ef1" Bitness="always64">
+                    <File Id="F131da3744b90b50f38bd8589" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Handles.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd60c28ee15df2d3e0a849331" Guid="a5c9f840-5052-5bfe-9f86-a11a69fc4744" Bitness="always64">
+                    <File Id="Fd60c28ee15df2d3e0a849331" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.InteropServices.JavaScript.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ced8c3ae3836c0b8dd9ee451e" Guid="631d11aa-5231-5c2f-bf4d-26dffb329c51" Bitness="always64">
+                    <File Id="Fed8c3ae3836c0b8dd9ee451e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.InteropServices.RuntimeInformation.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cf905842c7a1d490672486b10" Guid="d57f33ae-8a78-5438-8fb6-c1e4af69b974" Bitness="always64">
+                    <File Id="Ff905842c7a1d490672486b10" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.InteropServices.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9788a8e3c252adc30091a29e" Guid="5035ece4-9f68-5a78-b412-186c3631e628" Bitness="always64">
+                    <File Id="F9788a8e3c252adc30091a29e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Intrinsics.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb173d4fa3ead388a84fd2b59" Guid="2b3f3dc9-6e68-5f94-82b6-6837b8c875b9" Bitness="always64">
+                    <File Id="Fb173d4fa3ead388a84fd2b59" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Loader.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C6882250601025eb9a75b4d64" Guid="bd8b471a-1565-5d96-a48c-aafd26a87a38" Bitness="always64">
+                    <File Id="F6882250601025eb9a75b4d64" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Numerics.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C0e392b05e62e370cf28115a1" Guid="48721d94-3d0f-5858-a29c-96d53f57e6b2" Bitness="always64">
+                    <File Id="F0e392b05e62e370cf28115a1" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Serialization.Formatters.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C8130d4f9ac448d7422112904" Guid="08d9950c-c8cc-506a-b9f7-eb68c572727b" Bitness="always64">
+                    <File Id="F8130d4f9ac448d7422112904" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Serialization.Json.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C2d966d5c9f151be401c6a860" Guid="935e4ac0-25bf-5ac3-8920-6cf43326bcf1" Bitness="always64">
+                    <File Id="F2d966d5c9f151be401c6a860" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Serialization.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C98a81a2b2fae759f5f0ee7e9" Guid="c39c5946-1e9c-5c26-af34-e5452a3ead71" Bitness="always64">
+                    <File Id="F98a81a2b2fae759f5f0ee7e9" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Serialization.Xml.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cf95c94299cfc479fc5adfdae" Guid="6333a4d7-8d57-50e2-8e31-0239e162a6d0" Bitness="always64">
+                    <File Id="Ff95c94299cfc479fc5adfdae" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.Serialization.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cbfb7b69305a3ed2ab15240e7" Guid="f10c4d9d-abbe-506c-8475-dbf83da7ed7a" Bitness="always64">
+                    <File Id="Fbfb7b69305a3ed2ab15240e7" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Runtime.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C1b3d2c4cd3b53d10e4996854" Guid="c5ff8067-aaa9-5703-8576-47473f683acd" Bitness="always64">
+                    <File Id="F1b3d2c4cd3b53d10e4996854" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.AccessControl.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C25bbf4a3c41c9d3cb68f4d4b" Guid="72371ffb-c73a-5fd6-95d1-d818247e97d6" Bitness="always64">
+                    <File Id="F25bbf4a3c41c9d3cb68f4d4b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Claims.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb41d9fe6094d5b07a41dd360" Guid="99714962-6110-5eee-98c8-f8ad40670030" Bitness="always64">
+                    <File Id="Fb41d9fe6094d5b07a41dd360" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.Algorithms.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C37f1b85b6171eecddea027c9" Guid="97f21ed6-2cb9-5f56-be48-2303ce6c7f70" Bitness="always64">
+                    <File Id="F37f1b85b6171eecddea027c9" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.Cng.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cc542d702bcb1a8048bdc9d7b" Guid="a78fbda7-ae6d-5f32-ac26-4d5503a9a589" Bitness="always64">
+                    <File Id="Fc542d702bcb1a8048bdc9d7b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.Csp.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C37233f228f2997aa5c8b2d4e" Guid="0764ae47-cc8b-565d-a43f-2953a5ffb355" Bitness="always64">
+                    <File Id="F37233f228f2997aa5c8b2d4e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.Encoding.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ca820751f0a769745a0448fe8" Guid="0d2b7aff-cafc-5172-bc15-2ac6c2da95ae" Bitness="always64">
+                    <File Id="Fa820751f0a769745a0448fe8" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.OpenSsl.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C81560a33c0e222caea1092fb" Guid="9ac0a687-8a14-5790-afca-fd3cc455f57d" Bitness="always64">
+                    <File Id="F81560a33c0e222caea1092fb" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.Primitives.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C171d56dd59d5ddd98eddd766" Guid="043092af-c110-5b1b-9141-bdfaba50af9e" Bitness="always64">
+                    <File Id="F171d56dd59d5ddd98eddd766" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.X509Certificates.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ca92244861bce9926089e2b2f" Guid="a779561d-6823-5f7d-91f0-b3265550dd6f" Bitness="always64">
+                    <File Id="Fa92244861bce9926089e2b2f" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Cryptography.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ca51759505219c199d4380936" Guid="b098ba99-d6f7-5c92-b5f2-180dd7528bb0" Bitness="always64">
+                    <File Id="Fa51759505219c199d4380936" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Principal.Windows.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C088b52596f8ed6763f5d581c" Guid="603986ab-1cf7-54dc-8a3b-4d3cdf99e030" Bitness="always64">
+                    <File Id="F088b52596f8ed6763f5d581c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.Principal.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C71583824645c65cecfa96b7d" Guid="823b37d2-84fd-5deb-bd2a-b470587e7198" Bitness="always64">
+                    <File Id="F71583824645c65cecfa96b7d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.SecureString.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C823882b8bf90ad3b9fee7907" Guid="373fa6b8-00c3-56f2-b027-a9bbf2a1ccb9" Bitness="always64">
+                    <File Id="F823882b8bf90ad3b9fee7907" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Security.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C3585b9498e12cc6b846fcce8" Guid="667766ed-96b0-5da3-9130-07aa901081cc" Bitness="always64">
+                    <File Id="F3585b9498e12cc6b846fcce8" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ServiceModel.Web.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C72ba836102dec18dca53a99b" Guid="ae30d3e1-868e-55f1-b6cf-d217788b215d" Bitness="always64">
+                    <File Id="F72ba836102dec18dca53a99b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ServiceProcess.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C631117757c3536029b5fca70" Guid="5a00a75e-28b8-5124-b2fb-2c31e2ec3b4d" Bitness="always64">
+                    <File Id="F631117757c3536029b5fca70" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Text.Encoding.CodePages.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C20f9705c359ee8945dd00e88" Guid="7f83ce55-4163-50f1-a797-f40668599204" Bitness="always64">
+                    <File Id="F20f9705c359ee8945dd00e88" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Text.Encoding.Extensions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd5e7a527a10adb5bd486ca88" Guid="d40d4f17-f186-5157-8b0c-fc3efec80334" Bitness="always64">
+                    <File Id="Fd5e7a527a10adb5bd486ca88" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Text.Encoding.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C74eaef831c0691210328f7a9" Guid="92473faa-2f57-5916-9013-b2b650f38f15" Bitness="always64">
+                    <File Id="F74eaef831c0691210328f7a9" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Text.Encodings.Web.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd40c87a949299bc0a5bec0a2" Guid="8cc4e450-7621-5dbc-b05c-d314b630ff22" Bitness="always64">
+                    <File Id="Fd40c87a949299bc0a5bec0a2" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Text.Json.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C6ca0ef41ef14a8e52e8dc07c" Guid="36fbe71d-02a6-5f25-a6e3-3176543d6fdd" Bitness="always64">
+                    <File Id="F6ca0ef41ef14a8e52e8dc07c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Text.RegularExpressions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C9297080cd7211eabb17bf84f" Guid="74896c8f-e28e-5f7c-be9e-cbfff469af8c" Bitness="always64">
+                    <File Id="F9297080cd7211eabb17bf84f" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.AccessControl.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C625f245ef735a0596c93c52c" Guid="e1084e72-a185-52bd-95e8-94c18c829168" Bitness="always64">
+                    <File Id="F625f245ef735a0596c93c52c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Channels.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C682a7a661e40e9db3f0efd45" Guid="8efcad74-8dbd-59e0-90f7-a31ded6f729b" Bitness="always64">
+                    <File Id="F682a7a661e40e9db3f0efd45" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Overlapped.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cf20d32e1afcaefc715875de0" Guid="365a91be-6596-5e33-bff0-67369982adfc" Bitness="always64">
+                    <File Id="Ff20d32e1afcaefc715875de0" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Tasks.Dataflow.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C7c3b6962f3b092d5268e0d2a" Guid="86389db2-5dee-5d76-9296-7cd5e6f21db4" Bitness="always64">
+                    <File Id="F7c3b6962f3b092d5268e0d2a" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Tasks.Extensions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cefd6e69c75bf6250e7d012fe" Guid="821ddf22-8557-5203-bbd8-a68a25ad46dc" Bitness="always64">
+                    <File Id="Fefd6e69c75bf6250e7d012fe" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Tasks.Parallel.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C290f712837f7292f43da8eae" Guid="33bf2c11-37df-5681-be07-4fe77c0796d3" Bitness="always64">
+                    <File Id="F290f712837f7292f43da8eae" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Tasks.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd25b28760db0485c507e11db" Guid="f8f3332c-1260-5bdb-8e8e-0b831b0b4473" Bitness="always64">
+                    <File Id="Fd25b28760db0485c507e11db" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Thread.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4b365a9a234a107cbaca0c13" Guid="f5d1a7b2-a8c7-5401-b3db-b75190e91ae9" Bitness="always64">
+                    <File Id="F4b365a9a234a107cbaca0c13" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.ThreadPool.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C3249caabeccaddaeb6f874de" Guid="6064cf9d-a9cc-5197-a9da-114722178444" Bitness="always64">
+                    <File Id="F3249caabeccaddaeb6f874de" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.Timer.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cbcbd18a3cbcd22a4a0300eea" Guid="729e6e75-3ad6-5046-94f6-6d86a5fedbd3" Bitness="always64">
+                    <File Id="Fbcbd18a3cbcd22a4a0300eea" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Threading.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C5155890efc65635bbb60fe50" Guid="b20fdc26-0679-594c-bd62-ac2182df53c0" Bitness="always64">
+                    <File Id="F5155890efc65635bbb60fe50" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Transactions.Local.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Ce07bb484788532ac2671b03c" Guid="7fe357be-e65a-5416-9474-637a1dc513dd" Bitness="always64">
+                    <File Id="Fe07bb484788532ac2671b03c" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Transactions.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cf6214a507dc19b0a3e5a1a0e" Guid="2a9adc43-69e4-5139-a1ed-ee8845d99c25" Bitness="always64">
+                    <File Id="Ff6214a507dc19b0a3e5a1a0e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.ValueTuple.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C033c1cdb945d60abf8f9104d" Guid="3c810275-10fa-52ac-87b1-920655ace63b" Bitness="always64">
+                    <File Id="F033c1cdb945d60abf8f9104d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Web.HttpUtility.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C8b6552a81f2f022ef4223b5e" Guid="c9549ff6-64b2-5c75-ac42-a42c5923001f" Bitness="always64">
+                    <File Id="F8b6552a81f2f022ef4223b5e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Web.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C35f396b2e75aed7daf407235" Guid="72b1cc31-edae-50a9-99f8-528ae64cacec" Bitness="always64">
+                    <File Id="F35f396b2e75aed7daf407235" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Windows.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C026ab05f21c10ec4aab7e7d7" Guid="d1c7755c-fbd6-584f-9292-eff73e573027" Bitness="always64">
+                    <File Id="F026ab05f21c10ec4aab7e7d7" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.Linq.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C3daa414261e0228b256886ee" Guid="952d0f22-35b5-5ce4-a542-3447a2505941" Bitness="always64">
+                    <File Id="F3daa414261e0228b256886ee" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.ReaderWriter.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4ba9b0c4f762ebd12936d979" Guid="bcd3646b-fce7-55f5-baee-a0e897b9590a" Bitness="always64">
+                    <File Id="F4ba9b0c4f762ebd12936d979" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.Serialization.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd85d1c6942a202972fb22301" Guid="76a6eda5-9fcb-5fe6-b26c-e2ce6f94a3e4" Bitness="always64">
+                    <File Id="Fd85d1c6942a202972fb22301" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.XDocument.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cdf3188307446a3f1373199e4" Guid="b8776a6f-878f-534b-b3cc-6e5b1bca3d8f" Bitness="always64">
+                    <File Id="Fdf3188307446a3f1373199e4" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.XPath.XDocument.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C45f4fb8be2da34e8adbe8fcd" Guid="b8be07f7-ba19-5ef8-92e6-531b41a54e55" Bitness="always64">
+                    <File Id="F45f4fb8be2da34e8adbe8fcd" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.XPath.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd0a03f5b6a0a12ac31145497" Guid="c9ea0033-e648-52b8-961d-12fa6baa1198" Bitness="always64">
+                    <File Id="Fd0a03f5b6a0a12ac31145497" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.XmlDocument.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C3fd36a64f99cdf1cf51c22f8" Guid="9db7e410-6eec-5942-bd90-9d5738d32bcc" Bitness="always64">
+                    <File Id="F3fd36a64f99cdf1cf51c22f8" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.XmlSerializer.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C58cdff0cfdda663e455e0f4b" Guid="75347b43-06d5-5510-b8e0-a3db94b78d34" Bitness="always64">
+                    <File Id="F58cdff0cfdda663e455e0f4b" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.Xml.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cedba10222a728a3bf2ad75d6" Guid="3ed10bc2-0935-50e7-9974-d5302689ea88" Bitness="always64">
+                    <File Id="Fedba10222a728a3bf2ad75d6" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\System.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C28e46628ded2ae62a127fae0" Guid="b56e6a97-7e86-5c86-b128-a688058730ee" Bitness="always64">
+                    <File Id="F28e46628ded2ae62a127fae0" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\WindowsBase.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cb0af1dc9ace3ad1793c604f5" Guid="e249b88b-edcb-5d71-b041-845ba5430829" Bitness="always64">
+                    <File Id="Fb0af1dc9ace3ad1793c604f5" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\clretwrc.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Caa255d4ada691568404f5a4e" Guid="338c9c02-e194-5cb5-b50d-8f8fdd3f9ddb" Bitness="always64">
+                    <File Id="Faa255d4ada691568404f5a4e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\clrgc.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C5a4293838266e0ee462eec5e" Guid="88d75890-ebc0-53a3-b32f-71276207569f" Bitness="always64">
+                    <File Id="F5a4293838266e0ee462eec5e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\clrgcexp.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cfa4a05b68648f5a09ef175ed" Guid="d09f19d3-2add-5473-8e27-1fae02592fc0" Bitness="always64">
+                    <File Id="Ffa4a05b68648f5a09ef175ed" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\clrjit.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C47fda7975310998987c5084d" Guid="71e46468-a616-5980-b5b3-79c1ad582004" Bitness="always64">
+                    <File Id="F47fda7975310998987c5084d" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\coreclr.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C8b561eec08720752faa8b166" Guid="b55ceaf8-e522-5d3c-a54b-d865c2d3e6a2" Bitness="always64">
+                    <File Id="F8b561eec08720752faa8b166" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\createdump.exe" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cc2a78cb6b92f32fe8d26d355" Guid="ef195386-74fd-596b-af5e-e01acf41a6ff" Bitness="always64">
+                    <File Id="Fc2a78cb6b92f32fe8d26d355" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\hostpolicy.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C1401c8d17fff6970432677f8" Guid="e772f183-013b-503a-9015-e2ac573496e4" Bitness="always64">
+                    <File Id="F1401c8d17fff6970432677f8" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\mscordaccore.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C8ea08a5df98027fa6f426d83" Guid="38489e4b-a491-5c10-b1a0-5eb80a7750af" Bitness="always64">
+                    <File Id="F8ea08a5df98027fa6f426d83" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\mscordaccore_amd64_amd64_10.0.1526.53008.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd2756e467fb453b540e701ab" Guid="69880add-d300-5eb8-a55c-394294d56d35" Bitness="always64">
+                    <File Id="Fd2756e467fb453b540e701ab" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\mscordbi.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="Cd0e922f567e02fa746bcbf8f" Guid="8577eebe-3166-521f-81b7-e06ea431d0d0" Bitness="always64">
+                    <File Id="Fd0e922f567e02fa746bcbf8f" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\mscorlib.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4eb6bd2bd9c988ae0ea7eb85" Guid="ee5ebd34-75d8-50c8-bbdf-ca18d1b22382" Bitness="always64">
+                    <File Id="F4eb6bd2bd9c988ae0ea7eb85" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\mscorrc.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C5edcc4bbafac14a1dcb96a16" Guid="a062cf6b-26ef-5402-9216-3cf419a5a2c3" Bitness="always64">
+                    <File Id="F5edcc4bbafac14a1dcb96a16" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\msquic.dll" KeyPath="yes" />
+                  </Component>
+                  <Component Id="C4323a50bca513d9087cd6c9e" Guid="46453514-043b-568f-ba35-5bb5def572d7" Bitness="always64">
+                    <File Id="F4323a50bca513d9087cd6c9e" Source="app\runtime\shared\Microsoft.NETCore.App\10.0.15\netstandard.dll" KeyPath="yes" />
+                  </Component>
+                </Directory>
+              </Directory>
+            </Directory>
+            <Directory Id="D0bdacd37d2284bcf57abf48d" Name="host">
+              <Directory Id="D3f5b808eb0b98919254088c2" Name="fxr">
+                <Directory Id="D79d70be9e39bee36c141b04b" Name="10.0.15">
+                  <Component Id="Ccedeef6d652a3b5e9d2da555" Guid="3a3c9827-00cd-596c-9fb1-e2fd26639199" Bitness="always64">
+                    <File Id="Fcedeef6d652a3b5e9d2da555" Source="app\runtime\host\fxr\10.0.15\hostfxr.dll" KeyPath="yes" />
+                  </Component>
+                </Directory>
+              </Directory>
+            </Directory>
+            <Component Id="Cfe6f9b8249eaedeab488ebbc" Guid="32f9bb44-837e-54a6-a3e8-2b447526ea80" Bitness="always64">
+              <File Id="Ffe6f9b8249eaedeab488ebbc" Source="app\runtime\LICENSE.txt" KeyPath="yes" />
+            </Component>
+            <Component Id="Cca988e2d1e680247504ae337" Guid="3ed702be-859b-526b-b702-8306044b0d8b" Bitness="always64">
+              <File Id="Fca988e2d1e680247504ae337" Source="app\runtime\ThirdPartyNotices.txt" KeyPath="yes" />
+            </Component>
+            <Component Id="C8b1c11ec449f26935a3c53a1" Guid="c8e792c4-61cf-5b48-8923-5d02a9036146" Bitness="always64">
+              <File Id="F8b1c11ec449f26935a3c53a1" Source="app\runtime\dotnet.exe" KeyPath="yes" />
+            </Component>
+          </Directory>
+          <Directory Id="D0284c6ac58cb47bb52e42700" Name="tools">
+            <Directory Id="D8081d46c9c7409139229065f" Name="AssetStudio">
+              <Component Id="C91ca46d2aa53478057c782a7" Guid="36ceb1cd-dc95-5c35-b91b-f5333240a67b" Bitness="always64">
+                <File Id="F91ca46d2aa53478057c782a7" Source="app\tools\AssetStudio\AssetStudio.PInvoke.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Cee00d90882b07d594a3b6b84" Guid="18a821e9-50c7-578c-a9d6-55da9f61d3f0" Bitness="always64">
+                <File Id="Fee00d90882b07d594a3b6b84" Source="app\tools\AssetStudio\AssetStudio.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C7b1d632587636394c2986ba1" Guid="d7be4b36-8ee0-5a77-a10c-4eba1ffb8d13" Bitness="always64">
+                <File Id="F7b1d632587636394c2986ba1" Source="app\tools\AssetStudio\AssetStudioFBXNative.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Ca831c4ff651e70fedf6104d1" Guid="2a8551cc-2b3b-53a8-9d53-eac73280bfc4" Bitness="always64">
+                <File Id="Fa831c4ff651e70fedf6104d1" Source="app\tools\AssetStudio\AssetStudioFBXWrapper.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Cdfacd7f91d9de8c11196c994" Guid="7f318b79-02d3-5e0c-89aa-82558573c396" Bitness="always64">
+                <File Id="Fdfacd7f91d9de8c11196c994" Source="app\tools\AssetStudio\AssetStudioModCLI.deps.json" KeyPath="yes" />
+              </Component>
+              <Component Id="C12de2a7ef34810f50fad9f11" Guid="e27ee524-88fe-5876-816d-340c4bb89357" Bitness="always64">
+                <File Id="F12de2a7ef34810f50fad9f11" Source="app\tools\AssetStudio\AssetStudioModCLI.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C45a7df95aa7ea7dc01eee079" Guid="f76d1295-b979-553a-8982-e1cd75b5d880" Bitness="always64">
+                <File Id="F45a7df95aa7ea7dc01eee079" Source="app\tools\AssetStudio\AssetStudioModCLI.exe" KeyPath="yes" />
+              </Component>
+              <Component Id="Cddf244cfa42133e258a80893" Guid="02f6143c-8c4e-5711-becb-83f79d2c2be7" Bitness="always64">
+                <File Id="Fddf244cfa42133e258a80893" Source="app\tools\AssetStudio\AssetStudioModCLI.runtimeconfig.json" KeyPath="yes" />
+              </Component>
+              <Component Id="Cd455ca62f32d73b0bd724c70" Guid="b7590617-3afa-5c39-83bd-ab6b6f546249" Bitness="always64">
+                <File Id="Fd455ca62f32d73b0bd724c70" Source="app\tools\AssetStudio\AssetStudioUtility.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Cf115a2113fc2e70501d481bb" Guid="0c768071-200d-546d-9924-417926c68014" Bitness="always64">
+                <File Id="Ff115a2113fc2e70501d481bb" Source="app\tools\AssetStudio\K4os.Compression.LZ4.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Cd7e6e0e840274bd7fd7f3c4a" Guid="f1adff35-6ce8-52c8-96a9-94aee2f8afc6" Bitness="always64">
+                <File Id="Fd7e6e0e840274bd7fd7f3c4a" Source="app\tools\AssetStudio\Mono.Cecil.Mdb.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C0447d7cd46d1acbbecb08644" Guid="066c91a3-646a-52de-9d07-cb2829b0fa3d" Bitness="always64">
+                <File Id="F0447d7cd46d1acbbecb08644" Source="app\tools\AssetStudio\Mono.Cecil.Pdb.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C3b607535c5be2bfb1eb867eb" Guid="56336209-ad8e-582c-92f6-2ad4e69783c9" Bitness="always64">
+                <File Id="F3b607535c5be2bfb1eb867eb" Source="app\tools\AssetStudio\Mono.Cecil.Rocks.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C73c4729ae2bbd829ab82cb55" Guid="9e4a19b2-e624-5ab1-8810-60f1b3b88aa9" Bitness="always64">
+                <File Id="F73c4729ae2bbd829ab82cb55" Source="app\tools\AssetStudio\Mono.Cecil.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C8be59e9d61d807a846cd7f32" Guid="96983e8c-8d87-595f-82cb-55b0232826b6" Bitness="always64">
+                <File Id="F8be59e9d61d807a846cd7f32" Source="app\tools\AssetStudio\SixLabors.Fonts.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C8920c92bed6e5d22cb332f83" Guid="2f55724d-b064-5d73-a98e-0f8cf7aae65b" Bitness="always64">
+                <File Id="F8920c92bed6e5d22cb332f83" Source="app\tools\AssetStudio\SixLabors.ImageSharp.Drawing.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C68cafc2d4a5bc3fbeb3d7579" Guid="2acbac51-57a6-5b5a-9b90-956bb12af325" Bitness="always64">
+                <File Id="F68cafc2d4a5bc3fbeb3d7579" Source="app\tools\AssetStudio\SixLabors.ImageSharp.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Cd607ef5563342f0e94e6ffd6" Guid="68503504-f3b2-51df-859d-b5cedea5e61d" Bitness="always64">
+                <File Id="Fd607ef5563342f0e94e6ffd6" Source="app\tools\AssetStudio\System.IO.Hashing.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C82482c23f49e7c98476c9954" Guid="3d36765f-d0d5-51a9-b2d7-19155a194ac2" Bitness="always64">
+                <File Id="F82482c23f49e7c98476c9954" Source="app\tools\AssetStudio\Texture2DDecoderNative.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Cc13011aa306687b04d997622" Guid="f50a412a-fc06-5c70-ac68-8b1dd14a85f8" Bitness="always64">
+                <File Id="Fc13011aa306687b04d997622" Source="app\tools\AssetStudio\Texture2DDecoderWrapper.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C60b7c9654b4d153b6f12bbff" Guid="645f5d93-68a5-57fa-92c5-127db9b4d719" Bitness="always64">
+                <File Id="F60b7c9654b4d153b6f12bbff" Source="app\tools\AssetStudio\ZstdSharp.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Ca9914eea2c788c46fdae42ec" Guid="11ebc414-6792-57eb-a744-95285c7c0ff2" Bitness="always64">
+                <File Id="Fa9914eea2c788c46fdae42ec" Source="app\tools\AssetStudio\fmod.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C4e9f40d8d1ee936c2b7872fb" Guid="6f1d9c57-e845-5f85-a4ec-072caaee7c62" Bitness="always64">
+                <File Id="F4e9f40d8d1ee936c2b7872fb" Source="app\tools\AssetStudio\ooz.dll" KeyPath="yes" />
+              </Component>
+            </Directory>
+            <Directory Id="Df267356e208fe11a8bd4446b" Name="vgmstream">
+              <Component Id="C3d9755e48abec230733ad8cc" Guid="007eca55-f288-5394-b8bd-ab31f09eb4fa" Bitness="always64">
+                <File Id="F3d9755e48abec230733ad8cc" Source="app\tools\vgmstream\COPYING" KeyPath="yes" />
+              </Component>
+              <Component Id="C8dfb76523f8e1977c3f2d0d8" Guid="07379f54-a51b-5b80-bf80-ec0ad6a447bd" Bitness="always64">
+                <File Id="F8dfb76523f8e1977c3f2d0d8" Source="app\tools\vgmstream\README.md" KeyPath="yes" />
+              </Component>
+              <Component Id="Ce3ec90873f4e2cdccf87f079" Guid="504fe2c0-4fd5-5b5d-be00-36a3b0d7a462" Bitness="always64">
+                <File Id="Fe3ec90873f4e2cdccf87f079" Source="app\tools\vgmstream\USAGE.md" KeyPath="yes" />
+              </Component>
+              <Component Id="C820435315773e5c585bde6b5" Guid="3e590493-ec63-5a48-b704-2bcf0f6c2ddc" Bitness="always64">
+                <File Id="F820435315773e5c585bde6b5" Source="app\tools\vgmstream\avcodec-vgmstream-63.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C27ac0a56c400046e39bec505" Guid="19870f3c-3ba2-5a8d-a1f7-73c1f94ed2e1" Bitness="always64">
+                <File Id="F27ac0a56c400046e39bec505" Source="app\tools\vgmstream\avformat-vgmstream-63.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Ceb6f2e9ba7878ce478b07d5f" Guid="a32f9a80-0482-540b-bf1f-a0171a42286b" Bitness="always64">
+                <File Id="Feb6f2e9ba7878ce478b07d5f" Source="app\tools\vgmstream\avutil-vgmstream-61.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Cf34338aa450bacbed60af52a" Guid="14f7cee7-fb82-5220-9241-7df7e7a000d0" Bitness="always64">
+                <File Id="Ff34338aa450bacbed60af52a" Source="app\tools\vgmstream\libcelt-0061.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Ca3e16261e5b0f50ba0ae9b38" Guid="e49b962f-cdd7-513f-a701-e0f4ed8d0a52" Bitness="always64">
+                <File Id="Fa3e16261e5b0f50ba0ae9b38" Source="app\tools\vgmstream\libcelt-0110.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Ccccd6816fa83805faca664e2" Guid="e6fce2fc-c783-5a93-a9fa-b0ddbce8ea84" Bitness="always64">
+                <File Id="Fcccd6816fa83805faca664e2" Source="app\tools\vgmstream\libmpg123-0.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="Ca465ed8575ba7f6eace250e8" Guid="849f79a9-d780-5b08-9e8f-f629723980fa" Bitness="always64">
+                <File Id="Fa465ed8575ba7f6eace250e8" Source="app\tools\vgmstream\libspeex-1.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C0c35be0c5732bb4ec19d258f" Guid="4846cfed-5f74-5884-99da-b9698695a0b4" Bitness="always64">
+                <File Id="F0c35be0c5732bb4ec19d258f" Source="app\tools\vgmstream\libvorbis.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C66509b1230e91c8add4623b0" Guid="1c403f7a-d22c-5194-8c40-698c87166b21" Bitness="always64">
+                <File Id="F66509b1230e91c8add4623b0" Source="app\tools\vgmstream\swresample-vgmstream-7.dll" KeyPath="yes" />
+              </Component>
+              <Component Id="C760a78193c3801a99a7944a6" Guid="f4c32ffb-d842-5797-8a1d-13c3c03c761e" Bitness="always64">
+                <File Id="F760a78193c3801a99a7944a6" Source="app\tools\vgmstream\vgmstream-cli.exe" KeyPath="yes" />
+              </Component>
+            </Directory>
+          </Directory>
+          <Component Id="Cfa12cd714ae62ed9eaf793bf" Guid="3bf76a03-1787-5f73-bedc-c81d6ca2ede9" Bitness="always64">
+            <File Id="Ffa12cd714ae62ed9eaf793bf" Source="app\LimbusAssetArchive.exe" KeyPath="yes">
+              <Shortcut Id="DesktopLink" Directory="DesktopFolder" Name="Limbus Asset Archive" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="yes" />
+              <Shortcut Id="StartLink" Directory="AppMenu" Name="Limbus Asset Archive" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" Advertise="yes" />
+            </File>
+            <RemoveFolder Id="RemoveAppMenu" Directory="AppMenu" On="uninstall" />
+          </Component>
+          <Component Id="Cf7272680392ccdef2d54b7fe" Guid="3f503a46-5d1d-528f-a18a-28a038020c5a" Bitness="always64">
+            <File Id="Ff7272680392ccdef2d54b7fe" Source="app\archive_core.py" KeyPath="yes" />
+          </Component>
+          <Component Id="Cee64eed18ebbccf1441d18d8" Guid="883961b3-4ef6-5ea7-9615-534d10166884" Bitness="always64">
+            <File Id="Fee64eed18ebbccf1441d18d8" Source="app\icon.ico" KeyPath="yes" />
+          </Component>
+          <Component Id="Cb77bb174ccf05b6a4f2538fb" Guid="daa52f1e-c927-5dfa-be15-958c3d8c7de7" Bitness="always64">
+            <File Id="Fb77bb174ccf05b6a4f2538fb" Source="app\native.py" KeyPath="yes" />
+          </Component>
+          <Component Id="CLimbusLogoTheme" Guid="c41bd1a3-85db-549f-bead-9220b64d0c30" Bitness="always64">
+            <File Id="FLimbusLogoTheme" Source="app\limbus-logo.png" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenu" Name="Limbus Asset Archive" />
+    </StandardDirectory>
+    <Feature Id="Main" Title="Limbus Asset Archive" Level="1">
+      <ComponentRef Id="Cfa12cd714ae62ed9eaf793bf" />
+      <ComponentRef Id="Cf7272680392ccdef2d54b7fe" />
+      <ComponentRef Id="Cee64eed18ebbccf1441d18d8" />
+      <ComponentRef Id="Cb77bb174ccf05b6a4f2538fb" />
+      <ComponentRef Id="Ce38fb1ac15f032b946cc272b" />
+      <ComponentRef Id="Cb7296c149ea2886492be6fda" />
+      <ComponentRef Id="C17b4feb8b7753b14be1f733d" />
+      <ComponentRef Id="Cb97de8a60d93f397dae8ea46" />
+      <ComponentRef Id="C05292fd5989da832bfad5f68" />
+      <ComponentRef Id="C0bc5f7344c495b48d8ab26ff" />
+      <ComponentRef Id="C057fe822f76c710857a77f80" />
+      <ComponentRef Id="C7dbf67e5a34a5e596e81ba9d" />
+      <ComponentRef Id="Cfab2afb86dd4878a7ac5bff0" />
+      <ComponentRef Id="C6344f72bf8c5b8628c4daa60" />
+      <ComponentRef Id="Cc97493959435925c100f5c0a" />
+      <ComponentRef Id="C905577ca6b60ea6d10326458" />
+      <ComponentRef Id="C98e474a54d6978cf2ff0b0cb" />
+      <ComponentRef Id="C577386e9cff9f7581d26418a" />
+      <ComponentRef Id="C2dcd8ce16bc48225c6b09b92" />
+      <ComponentRef Id="Caf9d7d5d23f88987ac072fb7" />
+      <ComponentRef Id="Ce3436b0d6d46724bf97e1a12" />
+      <ComponentRef Id="Cd1e7efc49ecc4eeb63ac89f1" />
+      <ComponentRef Id="Cf45439ffd267e1cbbf26f73c" />
+      <ComponentRef Id="Cc15eab6bcb12ecaf1871e3ec" />
+      <ComponentRef Id="C6c509aeb7e36c276a43af511" />
+      <ComponentRef Id="C62dd367c0c4a9946e2424578" />
+      <ComponentRef Id="Cda4c34e6b06ae3b3e3a6174c" />
+      <ComponentRef Id="C38b0042b67182f8e81522afd" />
+      <ComponentRef Id="C1f6bb3fd50cab6fb2227d5a6" />
+      <ComponentRef Id="C5a8bd0fdf232890b3d7d385b" />
+      <ComponentRef Id="C2278e5158de58f3606520a2c" />
+      <ComponentRef Id="C60bd7118cc21c398abc40574" />
+      <ComponentRef Id="C7dea0ded6d76dfd1640d4adf" />
+      <ComponentRef Id="Cf247a0f6f73b6fc102ebed1b" />
+      <ComponentRef Id="C75d0c300aa77badf1e83fae4" />
+      <ComponentRef Id="Cd7ddd9b96fae8b7d683397e2" />
+      <ComponentRef Id="C6f7052e1beca4874371bc3fd" />
+      <ComponentRef Id="C00333363069677a8ecb90fa0" />
+      <ComponentRef Id="Ca6b0f3891b00b603b962b356" />
+      <ComponentRef Id="C798e0a74f51cc37fa8e9e12d" />
+      <ComponentRef Id="C6337e970b9a122054a5ca7a3" />
+      <ComponentRef Id="Cfe6f9b8249eaedeab488ebbc" />
+      <ComponentRef Id="Cca988e2d1e680247504ae337" />
+      <ComponentRef Id="C8b1c11ec449f26935a3c53a1" />
+      <ComponentRef Id="Ccedeef6d652a3b5e9d2da555" />
+      <ComponentRef Id="C09f974853930453233efcb70" />
+      <ComponentRef Id="C20301d6cbff3f7fdaff00c11" />
+      <ComponentRef Id="C0f81cd87119b637ee8d5cc89" />
+      <ComponentRef Id="Cb01447c5725c03d84ba0d6fc" />
+      <ComponentRef Id="Ca4b0da4c432af2d7ef5adf5d" />
+      <ComponentRef Id="C9ccc7fe9b4bf4b802c40bbe7" />
+      <ComponentRef Id="C06c732e1ebd4796b45e1e1b3" />
+      <ComponentRef Id="C61bf606ff083066f6cd3c90d" />
+      <ComponentRef Id="Ccf416c7631e608f2b0f317b2" />
+      <ComponentRef Id="Ce19629aaa0f1e42677b61032" />
+      <ComponentRef Id="C4a9a7b12679ac700854e6664" />
+      <ComponentRef Id="C162ed7bd9f8b5a20c3b1d15b" />
+      <ComponentRef Id="Ca53bf3bdec10b81a3dc98bf2" />
+      <ComponentRef Id="Cb56d9605cabbd63b7a72e431" />
+      <ComponentRef Id="C82296bc8fde69430d2c92f20" />
+      <ComponentRef Id="Cc26501200021c6ea81668fa0" />
+      <ComponentRef Id="Ccfae5355e8ce815724052043" />
+      <ComponentRef Id="C9363e29e2c93fc5b4bd4a47c" />
+      <ComponentRef Id="Cfa9fa3aa63580f5ea889bec0" />
+      <ComponentRef Id="C71975f0fd55c3d11fbcf137c" />
+      <ComponentRef Id="Caf2cfd6d0e4548a5c8ecd53d" />
+      <ComponentRef Id="C0122bd69e43509cf30e2943c" />
+      <ComponentRef Id="C594119e9b46ccc4db46209bd" />
+      <ComponentRef Id="C0ef2e89b75e6cd230862e9e5" />
+      <ComponentRef Id="C1ed57f02c930b8078bb5a606" />
+      <ComponentRef Id="C9819c286a6ef7d7200e04eb9" />
+      <ComponentRef Id="Cbde4d4e695fc0832229a4e63" />
+      <ComponentRef Id="Cb7b29e06a2608238d5cf83d1" />
+      <ComponentRef Id="C8824f047b1a29b67c4b8a060" />
+      <ComponentRef Id="Ca0d3399d826c6b0fe6f1005f" />
+      <ComponentRef Id="C9c6d85b8107b07df816ef501" />
+      <ComponentRef Id="Cb4f5e93e3112a6b83d71a103" />
+      <ComponentRef Id="C05be7efb2565c97a8a420eb4" />
+      <ComponentRef Id="Ceb7ee9127302b2484f2715b0" />
+      <ComponentRef Id="C26656226e78737bdefa9a76a" />
+      <ComponentRef Id="C3d47db2d0a4e701cbcc11d68" />
+      <ComponentRef Id="Cd955ac8113df6d22036b9cb7" />
+      <ComponentRef Id="Ce4d6d3f650d46ab4d359c668" />
+      <ComponentRef Id="C62277461442198539f2adbed" />
+      <ComponentRef Id="C988c5d56731aebfe6e364b74" />
+      <ComponentRef Id="C9f970ffa7a6d66fe7eb741f9" />
+      <ComponentRef Id="C445a1c545fab89be2b7fbae6" />
+      <ComponentRef Id="C4bb87dae5dfd313f44765c9c" />
+      <ComponentRef Id="Ccdc5d5502a0448e24cf309df" />
+      <ComponentRef Id="C19b083d14db62b2ff4a82937" />
+      <ComponentRef Id="C0f1f9a250824e120d8ceba25" />
+      <ComponentRef Id="C64d1819588c094866709d9f3" />
+      <ComponentRef Id="C7140ad8e800af206c7fcb7b9" />
+      <ComponentRef Id="Cac5001c63bac673057472542" />
+      <ComponentRef Id="Cb5b8d57e671d96f95e466cdf" />
+      <ComponentRef Id="C6aa36039348a8002c23c2a98" />
+      <ComponentRef Id="C991d2f24bbdd89dd4e44042e" />
+      <ComponentRef Id="C3591b863828afc8b471dffd3" />
+      <ComponentRef Id="C89f384cc49b93a41fab9b9ee" />
+      <ComponentRef Id="Cbce6f3119351630be9fbb991" />
+      <ComponentRef Id="Ce5cca82ec4c994d93bbb9d5f" />
+      <ComponentRef Id="C0d291d314dfdfc04f72e607d" />
+      <ComponentRef Id="C54c4a344bc31843794b30707" />
+      <ComponentRef Id="C1784dbac432e649dc8729a21" />
+      <ComponentRef Id="C45bfc5f2f4329436309201f6" />
+      <ComponentRef Id="C2855f5aaaa1fa4b6750ed889" />
+      <ComponentRef Id="C6e70c76139cfaa0a324191de" />
+      <ComponentRef Id="C69b11ab2dd44d6f0361daf0b" />
+      <ComponentRef Id="C23ed7b66735d1743ce2d00c3" />
+      <ComponentRef Id="C9d23ec623fd1e54835aec64e" />
+      <ComponentRef Id="C3b9496d063b2dac63003c23a" />
+      <ComponentRef Id="C9c46dbb69aa88f6596affcdf" />
+      <ComponentRef Id="Cb57394794f286972b49a3077" />
+      <ComponentRef Id="C8c5d8d1df36274eeca316d73" />
+      <ComponentRef Id="C00bda28ea87f9f11a2bd9395" />
+      <ComponentRef Id="Cfe05b0dedf5c909923057f7e" />
+      <ComponentRef Id="Cee2711f5fa2d614c12170fb2" />
+      <ComponentRef Id="C0e80fac520cb5b9810f2416a" />
+      <ComponentRef Id="C41abe5f2ec33a23e62d37d2f" />
+      <ComponentRef Id="C1846b972030de24d0458b8b1" />
+      <ComponentRef Id="C335b4dc713ac601f6d61d976" />
+      <ComponentRef Id="C4b11baeada2afcd61694c104" />
+      <ComponentRef Id="Cffe632f7cc10ef60786bfa1b" />
+      <ComponentRef Id="Cdcc6adc725218300a97ff3c0" />
+      <ComponentRef Id="Cd0c2119be06840de21b8531d" />
+      <ComponentRef Id="Cc9716680fa2cf1fa98434f8e" />
+      <ComponentRef Id="C917071620ffce9a4630fdd7c" />
+      <ComponentRef Id="C65fed21a6b7430c9b74831f8" />
+      <ComponentRef Id="C1810d3b5b345c5b1cf6ec67e" />
+      <ComponentRef Id="Cdea5c429ace3598c753f556e" />
+      <ComponentRef Id="C23f4b7b2d5b0dedf09d2ded1" />
+      <ComponentRef Id="C2c7eff98b016d556660f71c1" />
+      <ComponentRef Id="Cbdf4699ce46f66c262f2cfc9" />
+      <ComponentRef Id="Cbe6345e3272499c6b7c9291b" />
+      <ComponentRef Id="Ceaa876b9797445071e0d0944" />
+      <ComponentRef Id="Cb796e8dc0a7c9da1ab07c1ea" />
+      <ComponentRef Id="C9ecb49f0a6b0dde00130fd62" />
+      <ComponentRef Id="C84986792260f5895c6152f9a" />
+      <ComponentRef Id="Caffaa21c560e99f62ad57898" />
+      <ComponentRef Id="C5f369627d3c0d6b6d2f469c3" />
+      <ComponentRef Id="C5a5fa1a796328e7752cd77f8" />
+      <ComponentRef Id="C37379849e517a020dba0b962" />
+      <ComponentRef Id="C5c96404ba07461a669f00353" />
+      <ComponentRef Id="C14ded5af5a56ec3c5da5c8b0" />
+      <ComponentRef Id="C01344a657913393f60fa0442" />
+      <ComponentRef Id="C877ccb8332d8cfc458c4825b" />
+      <ComponentRef Id="C6b6757177d7b9c6ad6181c08" />
+      <ComponentRef Id="Cd49a97d4f4242b21451daf01" />
+      <ComponentRef Id="C73a27659780b3099ad6d6230" />
+      <ComponentRef Id="C29cb9fc689ffc616d9219699" />
+      <ComponentRef Id="C421671f5d9852b9d8fb7c2d6" />
+      <ComponentRef Id="C5d15b46a709ab33c45097427" />
+      <ComponentRef Id="Cfea3db1ef8ac35fc2fe78825" />
+      <ComponentRef Id="C4f42e85b06d128a41ce1f1c7" />
+      <ComponentRef Id="C0a0b7119f240ba65c06403d5" />
+      <ComponentRef Id="C89edbee467ff5bdb5cf767bf" />
+      <ComponentRef Id="Cf999532dae156ed97d71ff13" />
+      <ComponentRef Id="C131da3744b90b50f38bd8589" />
+      <ComponentRef Id="Cd60c28ee15df2d3e0a849331" />
+      <ComponentRef Id="Ced8c3ae3836c0b8dd9ee451e" />
+      <ComponentRef Id="Cf905842c7a1d490672486b10" />
+      <ComponentRef Id="C9788a8e3c252adc30091a29e" />
+      <ComponentRef Id="Cb173d4fa3ead388a84fd2b59" />
+      <ComponentRef Id="C6882250601025eb9a75b4d64" />
+      <ComponentRef Id="C0e392b05e62e370cf28115a1" />
+      <ComponentRef Id="C8130d4f9ac448d7422112904" />
+      <ComponentRef Id="C2d966d5c9f151be401c6a860" />
+      <ComponentRef Id="C98a81a2b2fae759f5f0ee7e9" />
+      <ComponentRef Id="Cf95c94299cfc479fc5adfdae" />
+      <ComponentRef Id="Cbfb7b69305a3ed2ab15240e7" />
+      <ComponentRef Id="C1b3d2c4cd3b53d10e4996854" />
+      <ComponentRef Id="C25bbf4a3c41c9d3cb68f4d4b" />
+      <ComponentRef Id="Cb41d9fe6094d5b07a41dd360" />
+      <ComponentRef Id="C37f1b85b6171eecddea027c9" />
+      <ComponentRef Id="Cc542d702bcb1a8048bdc9d7b" />
+      <ComponentRef Id="C37233f228f2997aa5c8b2d4e" />
+      <ComponentRef Id="Ca820751f0a769745a0448fe8" />
+      <ComponentRef Id="C81560a33c0e222caea1092fb" />
+      <ComponentRef Id="C171d56dd59d5ddd98eddd766" />
+      <ComponentRef Id="Ca92244861bce9926089e2b2f" />
+      <ComponentRef Id="Ca51759505219c199d4380936" />
+      <ComponentRef Id="C088b52596f8ed6763f5d581c" />
+      <ComponentRef Id="C71583824645c65cecfa96b7d" />
+      <ComponentRef Id="C823882b8bf90ad3b9fee7907" />
+      <ComponentRef Id="C3585b9498e12cc6b846fcce8" />
+      <ComponentRef Id="C72ba836102dec18dca53a99b" />
+      <ComponentRef Id="C631117757c3536029b5fca70" />
+      <ComponentRef Id="C20f9705c359ee8945dd00e88" />
+      <ComponentRef Id="Cd5e7a527a10adb5bd486ca88" />
+      <ComponentRef Id="C74eaef831c0691210328f7a9" />
+      <ComponentRef Id="Cd40c87a949299bc0a5bec0a2" />
+      <ComponentRef Id="C6ca0ef41ef14a8e52e8dc07c" />
+      <ComponentRef Id="C9297080cd7211eabb17bf84f" />
+      <ComponentRef Id="C625f245ef735a0596c93c52c" />
+      <ComponentRef Id="C682a7a661e40e9db3f0efd45" />
+      <ComponentRef Id="Cf20d32e1afcaefc715875de0" />
+      <ComponentRef Id="C7c3b6962f3b092d5268e0d2a" />
+      <ComponentRef Id="Cefd6e69c75bf6250e7d012fe" />
+      <ComponentRef Id="C290f712837f7292f43da8eae" />
+      <ComponentRef Id="Cd25b28760db0485c507e11db" />
+      <ComponentRef Id="C4b365a9a234a107cbaca0c13" />
+      <ComponentRef Id="C3249caabeccaddaeb6f874de" />
+      <ComponentRef Id="Cbcbd18a3cbcd22a4a0300eea" />
+      <ComponentRef Id="C5155890efc65635bbb60fe50" />
+      <ComponentRef Id="Ce07bb484788532ac2671b03c" />
+      <ComponentRef Id="Cf6214a507dc19b0a3e5a1a0e" />
+      <ComponentRef Id="C033c1cdb945d60abf8f9104d" />
+      <ComponentRef Id="C8b6552a81f2f022ef4223b5e" />
+      <ComponentRef Id="C35f396b2e75aed7daf407235" />
+      <ComponentRef Id="C026ab05f21c10ec4aab7e7d7" />
+      <ComponentRef Id="C3daa414261e0228b256886ee" />
+      <ComponentRef Id="C4ba9b0c4f762ebd12936d979" />
+      <ComponentRef Id="Cd85d1c6942a202972fb22301" />
+      <ComponentRef Id="Cdf3188307446a3f1373199e4" />
+      <ComponentRef Id="C45f4fb8be2da34e8adbe8fcd" />
+      <ComponentRef Id="Cd0a03f5b6a0a12ac31145497" />
+      <ComponentRef Id="C3fd36a64f99cdf1cf51c22f8" />
+      <ComponentRef Id="C58cdff0cfdda663e455e0f4b" />
+      <ComponentRef Id="Cedba10222a728a3bf2ad75d6" />
+      <ComponentRef Id="C28e46628ded2ae62a127fae0" />
+      <ComponentRef Id="Cb0af1dc9ace3ad1793c604f5" />
+      <ComponentRef Id="Caa255d4ada691568404f5a4e" />
+      <ComponentRef Id="C5a4293838266e0ee462eec5e" />
+      <ComponentRef Id="Cfa4a05b68648f5a09ef175ed" />
+      <ComponentRef Id="C47fda7975310998987c5084d" />
+      <ComponentRef Id="C8b561eec08720752faa8b166" />
+      <ComponentRef Id="Cc2a78cb6b92f32fe8d26d355" />
+      <ComponentRef Id="C1401c8d17fff6970432677f8" />
+      <ComponentRef Id="C8ea08a5df98027fa6f426d83" />
+      <ComponentRef Id="Cd2756e467fb453b540e701ab" />
+      <ComponentRef Id="Cd0e922f567e02fa746bcbf8f" />
+      <ComponentRef Id="C4eb6bd2bd9c988ae0ea7eb85" />
+      <ComponentRef Id="C5edcc4bbafac14a1dcb96a16" />
+      <ComponentRef Id="C4323a50bca513d9087cd6c9e" />
+      <ComponentRef Id="C91ca46d2aa53478057c782a7" />
+      <ComponentRef Id="Cee00d90882b07d594a3b6b84" />
+      <ComponentRef Id="C7b1d632587636394c2986ba1" />
+      <ComponentRef Id="Ca831c4ff651e70fedf6104d1" />
+      <ComponentRef Id="Cdfacd7f91d9de8c11196c994" />
+      <ComponentRef Id="C12de2a7ef34810f50fad9f11" />
+      <ComponentRef Id="C45a7df95aa7ea7dc01eee079" />
+      <ComponentRef Id="Cddf244cfa42133e258a80893" />
+      <ComponentRef Id="Cd455ca62f32d73b0bd724c70" />
+      <ComponentRef Id="Cf115a2113fc2e70501d481bb" />
+      <ComponentRef Id="Cd7e6e0e840274bd7fd7f3c4a" />
+      <ComponentRef Id="C0447d7cd46d1acbbecb08644" />
+      <ComponentRef Id="C3b607535c5be2bfb1eb867eb" />
+      <ComponentRef Id="C73c4729ae2bbd829ab82cb55" />
+      <ComponentRef Id="C8be59e9d61d807a846cd7f32" />
+      <ComponentRef Id="C8920c92bed6e5d22cb332f83" />
+      <ComponentRef Id="C68cafc2d4a5bc3fbeb3d7579" />
+      <ComponentRef Id="Cd607ef5563342f0e94e6ffd6" />
+      <ComponentRef Id="C82482c23f49e7c98476c9954" />
+      <ComponentRef Id="Cc13011aa306687b04d997622" />
+      <ComponentRef Id="C60b7c9654b4d153b6f12bbff" />
+      <ComponentRef Id="Ca9914eea2c788c46fdae42ec" />
+      <ComponentRef Id="C4e9f40d8d1ee936c2b7872fb" />
+      <ComponentRef Id="C3d9755e48abec230733ad8cc" />
+      <ComponentRef Id="C8dfb76523f8e1977c3f2d0d8" />
+      <ComponentRef Id="Ce3ec90873f4e2cdccf87f079" />
+      <ComponentRef Id="C820435315773e5c585bde6b5" />
+      <ComponentRef Id="C27ac0a56c400046e39bec505" />
+      <ComponentRef Id="Ceb6f2e9ba7878ce478b07d5f" />
+      <ComponentRef Id="Cf34338aa450bacbed60af52a" />
+      <ComponentRef Id="Ca3e16261e5b0f50ba0ae9b38" />
+      <ComponentRef Id="Ccccd6816fa83805faca664e2" />
+      <ComponentRef Id="Ca465ed8575ba7f6eace250e8" />
+      <ComponentRef Id="C0c35be0c5732bb4ec19d258f" />
+      <ComponentRef Id="C66509b1230e91c8add4623b0" />
+      <ComponentRef Id="C760a78193c3801a99a7944a6" />
+      <ComponentRef Id="CLimbusLogoTheme" />
+    </Feature>
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+    <WixVariable Id="WixUIBannerBmp" Value="installer\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="installer\dialog.bmp" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.NoticeFile)" />
+  </Package>
+</Wix>

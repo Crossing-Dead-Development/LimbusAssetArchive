@@ -1,0 +1,27 @@
+# Bundled runtimes and third-party tools (obtain separately, see README)
+app/python/
+app/runtime/
+app/tools/
+
+# Build outputs
+app/LimbusAssetArchive.exe
+dist/
+*.msi
+*.wixpdb
+*.exe
+Build-MSI.log
+
+# Build tool caches
+.build-tools/
+.wix/
+bin/
+obj/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

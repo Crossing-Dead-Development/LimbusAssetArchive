@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Culture="zh-TW"><String Id="DowngradeMessage" Value="已安裝較新的版本，無法降級。" /></WixLocalization>
