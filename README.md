@@ -25,17 +25,17 @@ library with a built-in preview.
   user-editable rules (`classification-rules.json`) and in-place reclassification
   of an existing library
 - Test mode (sample batch), stop/resume, per-run logs and XML asset lists
-- Bilingual UI (繁體中文 / English), native Win32 interface, preview with paging
+- Trilingual UI (繁體中文 / 简体中文 / English), native Win32 interface, preview with paging
   and "save asset as"
 - Everything runs offline; nothing is uploaded
 
 ## Install / 安裝
 
-Download an MSI from [Releases](../../releases). The two languages
-(`zh-TW` / `en-US`) are alternatives; the app itself can switch languages.
-The installer is unsigned and needs administrator rights.
+Download `LimbusAssetArchive-<version>-Setup-x64.exe` from [Releases](../../releases).
+Setup asks for the installer language (繁體中文 / 简体中文 / English); the app itself
+can switch languages at any time. The installer is unsigned and needs administrator rights.
 
-從 [Releases](../../releases) 下載 MSI（繁中或英文任選一個）。安裝包未簽章，需系統管理員權限。
+從 [Releases](../../releases) 下載 `LimbusAssetArchive-<版本>-Setup-x64.exe`，啟動時選擇安裝語言（繁中／简中／English）。安裝包未簽章，需系統管理員權限。
 請將素材庫放在安裝資料夾之外。
 
 ## Repository layout / 專案結構
@@ -48,8 +48,8 @@ The installer is unsigned and needs administrator rights.
 | `app/classification-default.json` | Built-in default classification rules |
 | `app/Debug-Start.cmd` | Start with a console for diagnostics |
 | `launcher/` | Go source for `LimbusAssetArchive.exe` (starts `pythonw native.py`) |
-| `Installer.wxs`, `installer/` | WiX 5 installer project and localisation |
-| `Build-MSI.ps1` / `Build-MSI.cmd` | MSI build script |
+| `Installer.wxs`, `installer/` | WiX 5 installer project, localisation, Setup launcher (`setup.go`) and packaging helpers |
+| `Build-MSI.ps1` / `Build-MSI.cmd` | Setup build script |
 
 ## Building from source / 從原始碼建置
 
@@ -66,10 +66,12 @@ app/LimbusAssetArchive.exe  built from launcher/
 ```
 
 The simplest way to get identical payloads is an administrative extract of a
-released MSI:
+released installer. The Setup EXE is a launcher with an appended ZIP holding
+`payload.cab` and the per-language MSIs; open it with any ZIP tool, extract all
+entries into one folder, then:
 
 ```powershell
-msiexec /a LimbusAssetArchive-0.3.7-en-US-x64.msi TARGETDIR=C:\lae-extract /qn
+msiexec /a LimbusAssetArchive-1.0.3-en-US-x64.msi TARGETDIR=C:\lae-extract /qn
 ```
 
 Then copy the extracted program files into `app/`.
@@ -81,12 +83,19 @@ cd launcher
 go build -ldflags=-H=windowsgui -o ..\app\LimbusAssetArchive.exe .
 ```
 
-Build the MSIs (needs the .NET 10 SDK; WiX 5.0.2 is fetched on first run):
+Build the Setup launcher:
+
+```powershell
+cd installer
+go build -ldflags=-H=windowsgui -o SetupLauncher.exe setup.go
+```
+
+Build the installer (needs the .NET 10 SDK and `app/python/`; WiX 5.0.2 is
+fetched on first run). It builds three localized MSI databases sharing one CAB
+and packs them into a single `dist/LimbusAssetArchive-<version>-Setup-x64.exe`:
 
 ```powershell
 .\Build-MSI.cmd
-# or one language only
-powershell -ExecutionPolicy Bypass -File .\Build-MSI.ps1 -Language zh-TW
 ```
 
 Output goes to `dist/`. On failure, check `Build-MSI.log`.

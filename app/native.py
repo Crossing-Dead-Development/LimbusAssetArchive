@@ -1,6 +1,6 @@
 
 """Native Win32 frontend. No HTTP, browser or WebView."""
-import ctypes as C, os, sys, math, json, threading, traceback, shutil
+import ctypes as C, os, sys, math, json, threading, traceback, shutil, uuid
 from ctypes import wintypes as W
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
@@ -122,14 +122,21 @@ class LVITEM(C.Structure):
     _fields_=[('mask',W.UINT),('iItem',C.c_int),('iSubItem',C.c_int),('state',W.UINT),('stateMask',W.UINT),('pszText',W.LPWSTR),('cchTextMax',C.c_int),('iImage',C.c_int),('lParam',L),('iIndent',C.c_int),('iGroupId',C.c_int),('cColumns',W.UINT),('puColumns',P),('piColFmt',P),('iGroup',C.c_int)]
 class NMHDR(C.Structure):
     _fields_=[('hwndFrom',P),('idFrom',U),('code',W.UINT)]
+class NMCUSTOMDRAW(C.Structure):
+    _fields_=[('hdr',NMHDR),('dwDrawStage',W.DWORD),('hdc',P),('rc',W.RECT),('dwItemSpec',U),('uItemState',W.UINT),('lItemlParam',L)]
 class NMLISTVIEW(C.Structure):
     _fields_=[('hdr',NMHDR),('iItem',C.c_int),('iSubItem',C.c_int),('uNewState',W.UINT),('uOldState',W.UINT),('uChanged',W.UINT),('ptAction',W.POINT),('lParam',L)]
 api(cc,'ImageList_Create',P,[C.c_int,C.c_int,W.UINT,C.c_int,C.c_int])
 api(cc,'ImageList_Add',C.c_int,[P,P,P]);api(cc,'ImageList_Destroy',W.BOOL,[P])
+api(cc,'ImageList_Draw',W.BOOL,[P,C.c_int,P,C.c_int,C.c_int,W.UINT])
 api(gp,'GdipCreateBitmapFromScan0',C.c_int,[C.c_int,C.c_int,C.c_int,C.c_int,P,C.POINTER(P)])
 api(gp,'GdipGetImageGraphicsContext',C.c_int,[P,C.POINTER(P)])
 api(gp,'GdipGraphicsClear',C.c_int,[P,W.DWORD])
 api(gp,'GdipCreateHBITMAPFromBitmap',C.c_int,[P,C.POINTER(P),W.DWORD])
+class GUID(C.Structure):
+    _fields_=[('data',C.c_ubyte*16)]
+BMP_ENCODER=GUID.from_buffer_copy(uuid.UUID('557cf400-1a04-11d3-9a73-0000f81ef32e').bytes_le)
+api(gp,'GdipSaveImageToFile',C.c_int,[P,W.LPCWSTR,C.POINTER(GUID),P])
 api(gp,'GdipCreateSolidFill',C.c_int,[W.DWORD,C.POINTER(P)])
 api(gp,'GdipDeleteBrush',C.c_int,[P])
 api(gp,'GdipFillRectangleI',C.c_int,[P,P,C.c_int,C.c_int,C.c_int,C.c_int])
@@ -172,6 +179,61 @@ def drawtext(dc,content,r,color=LIGHT,size=15,weight=400,flags=0x24):
     g.SelectObject(dc,old)
 class DRAWITEM(C.Structure):
     _fields_=[('CtlType',W.UINT),('CtlID',W.UINT),('itemID',W.UINT),('itemAction',W.UINT),('itemState',W.UINT),('hwndItem',P),('hDC',P),('rcItem',W.RECT),('itemData',U)]
+class MEASUREITEM(C.Structure):
+    _fields_=[('CtlType',W.UINT),('CtlID',W.UINT),('itemID',W.UINT),('itemWidth',W.UINT),('itemHeight',W.UINT),('itemData',U)]
+COMBO_IDS={3,32,58}
+SUBPROC=C.WINFUNCTYPE(L,P,W.UINT,U,L,U,U)
+api(cc,'SetWindowSubclass',W.BOOL,[P,SUBPROC,U,U])
+api(cc,'RemoveWindowSubclass',W.BOOL,[P,SUBPROC,U])
+api(cc,'DefSubclassProc',L,[P,W.UINT,U,L])
+
+def combo_label(h,index):
+    if index<0:return ''
+    n=SM(h,0x149,index,0) # CB_GETLBTEXTLEN
+    if n<0:return ''
+    b=C.create_unicode_buffer(n+1)
+    if SM(h,0x148,index,C.addressof(b))<0:return ''
+    return b.value
+
+def combo_closed(h,dc):
+    r=W.RECT();u.GetClientRect(h,C.byref(r))
+    focus=u.GetFocus()==h or bool(SM(h,0x157,0,0)) # CB_GETDROPPEDSTATE
+    rect(dc,r,INPUT);frame(dc,r,GOLD if focus else LINE)
+    right=r.right-27
+    rect(dc,(right,1,r.right-1,r.bottom-1),ACTIVE if focus else BUTTON)
+    rect(dc,(right,1,right+1,r.bottom-1),LINE)
+    drawtext(dc,combo_label(h,SM(h,0x147,0,0)),(8,1,max(8,right-5),r.bottom-1),LIGHT,15,400,0x8024)
+    # Gold chevron (one-pixel stepped strokes, no GDI object allocation).
+    x=right+13;y=r.bottom//2-2
+    for i in range(5):
+        rect(dc,(x-4+i,y+i,x-2+i,y+i+2),GOLD)
+        rect(dc,(x+3-i,y+i,x+5-i,y+i+2),GOLD)
+
+@SUBPROC
+def combo_proc(h,m,w,l,subid,ref):
+    try:
+        if m==0xf:
+            ps=PS();dc=u.BeginPaint(h,C.byref(ps))
+            try:combo_closed(h,dc)
+            finally:u.EndPaint(h,C.byref(ps))
+            return 0
+        if m==0x318: # WM_PRINTCLIENT
+            combo_closed(h,w);return 0
+        if m==0x14:return 1
+        if m==0x82:cc.RemoveWindowSubclass(h,combo_proc,subid)
+        result=cc.DefSubclassProc(h,m,w,l)
+        if m in (0x7,0x8,0x0a,0x14e,0x14b,0x14f,0x201,0x202,0x100,0x101):u.InvalidateRect(h,None,False)
+        return result
+    except Exception:
+        trace(traceback.format_exc());return cc.DefSubclassProc(h,m,w,l)
+
+def draw_combo(di):
+    dc=di.hDC;r=di.rcItem;active=bool(di.itemState&1) and not bool(di.itemState&0x1000)
+    rect(dc,r,ACTIVE if active else INPUT)
+    if active:rect(dc,(r.left,r.top,r.left+3,r.bottom),GOLD)
+    index=di.itemID if di.itemID!=0xffffffff else SM(di.hwndItem,0x147,0,0)
+    drawtext(dc,combo_label(di.hwndItem,index),(r.left+8,r.top,r.right-5,r.bottom),GOLD if active else LIGHT,15,400,0x8024)
+
 class MINMAX(C.Structure):
     _fields_=[('reserved',W.POINT),('maxSize',W.POINT),('maxPosition',W.POINT),('minTrackSize',W.POINT),('maxTrackSize',W.POINT)]
 api(u,'FrameRect',C.c_int,[P,C.POINTER(W.RECT),P])
@@ -190,7 +252,7 @@ def redraw_buttons():
 def draw_button(di):
     i=di.CtlID;dc=di.hDC;r=di.rcItem
     disabled=bool(di.itemState&4);pressed=bool(di.itemState&1)
-    nav=i in (1,2,5); active=nav and mode=={1:'extract',2:'preview',5:'about'}[i]
+    nav=i in (1,2,5,65); active=nav and mode=={1:'extract',2:'preview',65:'favorites',5:'about'}[i]
     color=DISABLED if disabled else GOLD if i==28 and not pressed else ACTIVE if active or pressed else BUTTON
     fg=MUTED if disabled else BG if i==28 and not pressed else LIGHT
     rect(dc,r,color);frame(dc,r,GOLD if active or pressed or i==28 else LINE)
@@ -212,8 +274,8 @@ def layout():
     x=202; right=w-18; ww=right-x; foot=h-43
     def mv(i,a,b,c,d):
         positions[i]=(a,b,c,d);u.MoveWindow(controls[i],a,b,max(1,c),max(1,d),True)
-    for i,y in [(1,117),(2,162),(5,207)]:mv(i,14,y,160,38)
-    mv(3,w-143,25,125,34)
+    for i,y in [(1,117),(2,162),(65,207),(5,252)]:mv(i,14,y,160,38)
+    mv(3,w-143,25,125,150)
     # Shared output field, kept visible only in extract/preview.
     ly=224 if mode=='extract' else 175
     mv(43,x+16,ly+4,150,25);mv(15,x+170,ly,ww-270,30);mv(16,right-91,ly,75,30)
@@ -229,7 +291,7 @@ def layout():
         mv(63,x+16,545,ww-32,19)
         mv(64,x+16,568,ww-32,38)
         mv(27,x+16,610,ww-32,max(25,foot-626))
-    elif mode=='preview':
+    elif mode in ('preview','favorites'):
         sectionrects=[(x,105,right,254),(x,266,right,foot-10)]
         mv(46,x+16,144,68,25);mv(31,x+84,140,ww-390,30)
         mv(32,right-298,140,124,180);mv(30,right-165,140,149,30)
@@ -239,8 +301,9 @@ def layout():
         lw=int((ww-44)*.48); px=x+16+lw+12; pw=right-16-px
         by=342; bottom=foot-24; bh=bottom-by
         mv(35,x+16,by,lw,bh)
-        ph=max(85,int((bh-48)*.67))
-        mv(50,px,by,pw,ph);mv(36,px,by+ph+8,pw,max(45,bh-ph-52))
+        ph=max(70,int((bh-88)*.67))
+        mv(50,px,by,pw,ph);mv(36,px,by+ph+8,pw,max(35,bh-ph-90))
+        mv(66,px,bottom-72,pw,30)
         bw=(pw-12)//3
         for j,i in enumerate((37,38,39)):mv(i,px+j*(bw+6),bottom-34,bw,34)
     else:
@@ -259,7 +322,7 @@ def draw_shell(h):
             if not gp.GdipCreateFromHDC(dc,C.byref(gr)):
                 gp.GdipSetInterpolationMode(gr,7);gp.GdipDrawImageRectI(gr,logo,14,7,70,70);gp.GdipDeleteGraphics(gr)
         drawtext(dc,'LIMBUS ASSET ARCHIVE',(94,10,w-155,42),GOLD,25,700)
-        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v0.3.7',(96,45,w-155,69),MUTED,13)
+        drawtext(dc,'跨越死亡  /  CROSSING DEAD   •   v1.0.3',(96,45,w-155,69),MUTED,13)
         drawtext(dc,tr('工作區','WORKSPACE'),(16,91,174,114),MUTED,12,700)
         drawtext(dc,tr('本機素材庫','LOCAL ARCHIVE'),(16,ht-99,174,ht-74),GOLD,13,700)
         drawtext(dc,'UNITY  6000.3',(16,ht-70,174,ht-48),MUTED,12)
@@ -271,12 +334,12 @@ def draw_shell(h):
             heading(111,'01  資料來源與輸出','01  SOURCE & DESTINATION')
             heading(325,'02  提取選項','02  EXTRACTION OPTIONS')
             heading(450,'03  執行與日誌','03  RUN & LOG')
-        elif mode=='preview':
+        elif mode in ('preview','favorites'):
             heading(111,'01  搜尋與素材庫','01  SEARCH & LIBRARY')
-            heading(271,'02  素材預覽  /  每頁 100 個','02  ASSET PREVIEW  /  100 PER PAGE')
+            heading(271,'02  收藏資源  /  每頁 100 個','02  FAVORITES  /  100 PER PAGE') if mode=='favorites' else heading(271,'02  素材預覽  /  每頁 100 個','02  ASSET PREVIEW  /  100 PER PAGE')
         else:
             heading(116,'關於此工具','ABOUT THIS TOOL')
-            drawtext(dc,'Limbus Asset Archive  /  v0.3.7',(x,160,end,196),LIGHT,23,700)
+            drawtext(dc,'Limbus Asset Archive  /  v1.0.3',(x,160,end,196),LIGHT,23,700)
             drawtext(dc,'跨越死亡 · Crossing Dead',(x,205,end,235),GOLD,18,700)
             lines=[tr('本機 Unity 資源解包與預覽工具。','Local Unity extraction and media preview tool.'),
                    tr('圖片 PNG、音訊及影片；原生桌面介面。','PNG, audio and video; native desktop interface.'),
@@ -285,12 +348,194 @@ def draw_shell(h):
             for j,line in enumerate(lines):drawtext(dc,line,(x,255+36*j,end,285+36*j),LIGHT,14,400,0x10)
         if mode!='about':
             for i in (11,13,15,17,27,31,32,35,36,50,53):
-                if i in positions and groups[i] in ('all',mode) and i!=32:
+                if i in positions and groups[i] in ('all','preview' if mode=='favorites' else mode) and i!=32:
                     a,b,c,d=positions[i];frame(dc,(a-1,b-1,a+c+1,b+d+1),LINE)
         rect(dc,(188,ht-43,w,ht),SIDE);rect(dc,(188,ht-43,w,ht-42),LINE)
     finally:u.EndPaint(h,C.byref(ps))
 
-def tr(zh,en):return zh if lang=='zh' else en
+_SIMPLIFIED = {' batches / 共 ': ' batches / 共 ',
+ ' failed / 批次失敗：': ' failed / 批次失败：',
+ ' fingerprint failed / 指紋失敗: ': ' fingerprint failed / 指纹失败: ',
+ ' unchanged batches skipped / 跳過 ': ' unchanged batches skipped / 跳过 ',
+ ' unique assets added / 新增 ': ' unique assets added / 新增 ',
+ ' 個工作批次。': ' 个工作批次。',
+ ' 個未變更批次': ' 个未变更批次',
+ ' 個素材': ' 个素材',
+ ' 每頁 100 個': ' 每页 100 个',
+ '); successful output retained, retry next time. / 有錯誤，保留成功結果。': '); successful output retained, retry next '
+                                                                  'time. / 有错误，保留成功结果。',
+ ', errors / 錯誤 ': ', errors / 错误 ',
+ ', moved / 移動 ': ', moved / 移动 ',
+ '01  搜尋與素材庫': '01  搜索与素材库',
+ '01  資料來源與輸出': '01  数据来源与输出',
+ '02  提取選項': '02  提取选项',
+ '02  素材預覽  /  每頁 100 個': '02  素材预览  /  每页 100 个',
+ '03  執行與日誌': '03  执行与日志',
+ 'Backend not found / 找不到後端：': 'Backend not found / 找不到后端：',
+ 'Cannot acquire single-instance lock: ': 'Cannot acquire single-instance lock: ',
+ 'Checking incremental batches / 檢查增量批次': 'Checking incremental batches / 检查增量批次',
+ 'Classification / 分類: ': 'Classification / 分类: ',
+ 'Classification finished / 分類完成': 'Classification finished / 分类完成',
+ 'Classification finished with warnings / 分類完成（有錯誤）': 'Classification finished with warnings / 分类完成（有错误）',
+ 'Classifying / 分類中': 'Classifying / 分类中',
+ 'Destination hash mismatch / 目的地雜湊不符：': 'Destination hash mismatch / 目的地哈希不符：',
+ 'FMOD 音訊': 'FMOD 音频',
+ 'Failed / 失敗': 'Failed / 失败',
+ 'Fast / 高速: Unity ': 'Fast / 高速: Unity ',
+ 'Finished / 完成': 'Finished / 完成',
+ 'Finished with warnings / 完成（請檢查錯誤與日誌）': 'Finished with warnings / 完成（请检查错误与日志）',
+ 'Index failed / 索引失敗 ': 'Index failed / 索引失败 ',
+ 'Invalid Unity version / Unity 版本格式不正確': 'Invalid Unity version / Unity 版本格式不正确',
+ 'Job failed / 工作失敗：': 'Job failed / 工作失败：',
+ 'No archive database found / 此資料夾尚未建立素材庫，請先執行提取。': 'No archive database found / 此文件夹尚未建立素材库，请先执行提取。',
+ 'Old copy retained / 保留舊檔：': 'Old copy retained / 保留旧文件：',
+ 'PNG 圖片': 'PNG 图片',
+ 'Ready / 就緒': 'Ready / 就绪',
+ 'Reclassify failed / 重新分類失敗 ': 'Reclassify failed / 重新分类失败 ',
+ 'Running / 執行：': 'Running / 执行：',
+ 'Scanning / 掃描：': 'Scanning / 扫描：',
+ 'Scanning sources / 掃描來源': 'Scanning sources / 扫描来源',
+ 'Select at least one asset type / 至少選擇一種資源': 'Select at least one asset type / 至少选择一种资源',
+ 'Select at least one source / 請至少提供一個來源資料夾': 'Select at least one source / 请至少提供一个来源文件夹',
+ 'Select output folder / 請輸入輸出資料夾': 'Select output folder / 请输入输出文件夹',
+ 'Source and output must not overlap / 輸出與來源資料夾不得互相包含': 'Source and output must not overlap / 输出与来源文件夹不得互相包含',
+ 'Source not found / 來源不存在：': 'Source not found / 来源不存在：',
+ 'Steam 遊戲目錄': 'Steam 游戏目录',
+ 'Stopped / 已停止': 'Stopped / 已停止',
+ 'Unconverted / 未知格式：': 'Unconverted / 未知格式：',
+ 'Unity 快取': 'Unity 缓存',
+ 'Unity 版本': 'Unity 版本',
+ 'Unity 版本格式不正確': 'Unity 版本格式不正确',
+ 'Unity 音訊': 'Unity 音频',
+ 'Unsafe archive path / 不安全的素材路徑': 'Unsafe archive path / 不安全的素材路径',
+ 'Windows 媒體解碼器不支援此格式：': 'Windows 媒体解码器不支持此格式：',
+ '上一頁': '上一页',
+ '下一頁': '下一页',
+ '不安全的素材路徑': '不安全的素材路径',
+ '仍在解包，停止並關閉？': '仍在解包，停止并关闭？',
+ '來源不存在：': '来源不存在：',
+ '依照分類規則移動既有素材並更新索引？不會重新解包。建議先備份素材庫。': '依照分类规则移动现有素材并更新索引？不会重新解包。建议先备份素材库。',
+ '保留舊檔：': '保留旧文件：',
+ '個素材': '个素材',
+ '停止': '停止',
+ '停止播放': '停止播放',
+ '入庫': '入库',
+ '全部': '全部',
+ '全部分類': '全部分类',
+ '共 ': '共 ',
+ '分類: ': '分类: ',
+ '分類中': '分类中',
+ '分類中，請等候完成或停止。': '分类中，请等待完成或停止。',
+ '分類完成': '分类完成',
+ '分類完成（有錯誤）': '分类完成（有错误）',
+ '剩餘時間': '剩余时间',
+ '匯入分類規則': '导入分类规则',
+ '匯出': '导出',
+ '匯出分類規則': '导出分类规则',
+ '另存素材': '另存素材',
+ '圖片': '图片',
+ '圖片 PNG、音訊及影片；原生桌面介面。': '图片 PNG、音频及视频；原生桌面界面。',
+ '圖片素材': '图片素材',
+ '執行：': '执行：',
+ '失敗': '失败',
+ '完成': '完成',
+ '完成（請檢查錯誤與日誌）': '完成（请检查错误与日志）',
+ '小規模測試': '小规模测试',
+ '就緒': '就绪',
+ '工作區': '工作区',
+ '工作失敗：': '工作失败：',
+ '已停止': '已停止',
+ '已耗時': '已耗时',
+ '強制重解': '强制重新解包',
+ '影片': '视频',
+ '影片素材': '视频素材',
+ '批次失敗：': '批次失败：',
+ '找不到後端：': '找不到后端：',
+ '指紋失敗: ': '指纹失败: ',
+ '按下播放以預覽': '按下播放以预览',
+ '掃描來源': '扫描来源',
+ '掃描：': '扫描：',
+ '搜尋': '搜索',
+ '搜尋／重新整理': '搜索／刷新',
+ '播放': '播放',
+ '新增': '新增',
+ '新增 ': '新增 ',
+ '有錯誤，保留成功結果。': '有错误，保留成功结果。',
+ '未知格式：': '未知格式：',
+ '本機 Unity 資源解包與預覽工具。': '本地 Unity 资源解包与预览工具。',
+ '本機素材庫': '本地素材库',
+ '檢查增量批次': '检查增量批次',
+ '此工具並非 Project Moon 官方產品，Logo 及遊戲素材權利歸原權利人。': '此工具并非 Project Moon 官方产品，Logo 及游戏素材权利归原权利人。',
+ '此資料夾尚未建立素材庫，請先執行提取。': '此文件夹尚未建立素材库，请先执行提取。',
+ '準備封包': '准备资源包',
+ '瀏覽': '浏览',
+ '無法取得單一執行個體鎖 / Cannot acquire single-instance lock: ': '无法取得单一执行个体锁 / Cannot acquire single-instance lock: ',
+ '無法取得所選資料夾的路徑。': '无法取得所选文件夹的路径。',
+ '無法載入圖片': '无法加载图片',
+ '目的地雜湊不符：': '目的地哈希不符：',
+ '磁碟解壓': '磁盘解压',
+ '移動 ': '移动 ',
+ '程式已啟動或正在結束，請勿重複開啟。\nThe application is already starting or closing.': '程序已启动或正在结束，请勿重复开启。\n'
+                                                                        'The application is already starting '
+                                                                        'or closing.',
+ '等待入庫': '等待入库',
+ '素材分類': '素材分类',
+ '素材庫／輸出目錄': '素材库／输出目录',
+ '素材預覽': '素材预览',
+ '索引失敗 ': '索引失败 ',
+ '編輯分類規則': '编辑分类规则',
+ '繁體中文': '繁体中文',
+ '至少選擇一種資源': '至少选择一种资源',
+ '覆蓋目前分類規則？': '覆盖当前分类规则？',
+ '覆蓋目標規則檔？': '覆盖目标规则文件？',
+ '解包': '解包',
+ '解包後端：AssetStudioMod CLI、vgmstream。': '解包后端：AssetStudioMod CLI、vgmstream。',
+ '解包時自動分類': '解包时自动分类',
+ '計算中…': '计算中…',
+ '請從左側選擇一個素材': '请从左侧选择一个素材',
+ '請至少提供一個來源資料夾': '请至少提供一个来源文件夹',
+ '請輸入輸出資料夾': '请输入输出文件夹',
+ '讀取封包': '读取资源包',
+ '讀取索引': '读取索引',
+ '跨越死亡 · Crossing Dead': '跨越死亡 · Crossing Dead',
+ '跳轉頁碼': '跳转页码',
+ '跳過': '跳过',
+ '跳過 ': '跳过 ',
+ '載入中…': '加载中…',
+ '輸出與來源資料夾不得互相包含': '输出与来源文件夹不得互相包含',
+ '選擇規則 JSON 所在資料夾': '选择规则 JSON 所在文件夹',
+ '選擇規則匯出資料夾': '选择规则导出文件夹',
+ '選擇資料夾': '选择文件夹',
+ '選擇輸出資料夾': '选择输出文件夹',
+ '重新分類失敗 ': '重新分类失败 ',
+ '重新分類既有素材': '重新分类现有素材',
+ '錯誤': '错误',
+ '錯誤 ': '错误 ',
+ '開始解包': '开始解包',
+ '關於': '关于',
+ '關於此工具': '关于此工具',
+ '非官方工具': '非官方工具',
+ '音訊': '音频',
+ '音訊素材': '音频素材',
+ '音訊解碼': '音频解码',
+ '預估進度': '预计进度',
+ '驗證／分類': '校验／分类',
+ '高速: Unity ': '高速: Unity ',
+ '高速解包': '高速解包'}
+_SIMPLIFIED.update({'收藏資源':'收藏资源','加入收藏':'加入收藏','取消收藏':'取消收藏','02  收藏資源  /  每頁 100 個':'02  收藏资源  /  每页 100 个'})
+LANGUAGES=('zh','zh-CN','en')
+LANGUAGE_LABELS=('繁體中文','简体中文','English')
+def tr(zh,en):
+    return en if lang=='en' else _SIMPLIFIED.get(zh,zh) if lang=='zh-CN' else zh
+def localized_status(value):
+    if ' / ' not in value:return {'Starting':tr('開始解包','Starting')}.get(value,value)
+    en,zh=value.split(' / ',1)
+    return tr(zh,en)
+def populate_languages():
+    combo=controls[3];SM(combo,0x14b,0,0)
+    for label in LANGUAGE_LABELS:
+        buf=C.create_unicode_buffer(label);SM(combo,0x143,0,C.addressof(buf))
+    SM(combo,0x14e,LANGUAGES.index(lang),0)
 def populate_filter(index=0):
     combo=controls[32]
     SM(combo,0x14b,0,0)  # CB_RESETCONTENT
@@ -324,52 +569,122 @@ def check(id,val):
 def msg(s):u.MessageBoxW(hw,str(s),'Limbus Asset Archive',0x30)
 def ctrl(id,cls,zh,en,x,y,w,h,style=0,group='all',ex=0):
     trace(f'Creating control {id}: {cls}')
+    if cls=='COMBOBOX':style|=0x10|0x200 # CBS_OWNERDRAWFIXED | CBS_HASSTRINGS
     if cls=='BUTTON':
         style=(style&~0xf)|0xb;buttonids.add(id)
     a=CW(ex,cls,tr(zh,en),CWD|VIS|style,x,y,w,h,hw,P(id),INST,None)
     if not a:raise C.WinError(C.get_last_error())
     controls[id]=a;positions[id]=(x,y,w,h);groups[id]=group;labels[id]=(zh,en);SM(a,0x30,font(15),1)
-    if ux and cls in ('EDIT','COMBOBOX','SysListView32'):
+    if cls=='COMBOBOX':
+        if ux:ux.SetWindowTheme(a,'','')
+        SM(a,0x153,0,28);SM(a,0x153,U(-1).value,26)
+        if not cc.SetWindowSubclass(a,combo_proc,1,0):trace('Combo subclass unavailable; owner-draw list retained')
+    elif ux and cls in ('EDIT','SysListView32'):
         ux.SetWindowTheme(a,'DarkMode_Explorer',None)
     trace(f'Control {id} created')
     return a
-def choose_folder(title):
-    # BROWSEINFOW.pszDisplayName is a writable MAX_PATH wchar buffer.
-    # A ctypes c_wchar array cannot be passed directly into an LPWSTR
-    # structure field. Cast explicitly and retain the buffer until return.
-    display=C.create_unicode_buffer(260)
-    path=C.create_unicode_buffer(32768)
-    bi=BI(hw,None,C.cast(display,W.LPWSTR),title,0x41,None,0,0)
-    pidl=sh.SHBrowseForFolderW(C.byref(bi))
-    if not pidl:
-        return None
+def choose_folder(title, initial=None):
+    # IFileOpenDialog: Explorer-style folder selection, filesystem folders only.
+    # All interface references and shell-allocated strings are released.
+    iid=GUID.from_buffer_copy(uuid.UUID('d57c7288-d4ad-4768-be02-9d969532d960').bytes_le)
+    clsid=GUID.from_buffer_copy(uuid.UUID('dc1c5a9c-e88a-4dde-a5a1-60f82a20aef7').bytes_le)
+    shell_iid=GUID.from_buffer_copy(uuid.UUID('43826d1e-e718-42ee-bc55-a1e261c37bfe').bytes_le)
+    create=api(ole,'CoCreateInstance',C.c_long,[C.POINTER(GUID),P,W.DWORD,C.POINTER(GUID),C.POINTER(P)])
+    dialog=P(); item=P(); folder_item=P(); name=P()
+    def call(obj,slot,restype,types,*args):
+        table=C.cast(obj,C.POINTER(C.POINTER(P))).contents
+        return C.WINFUNCTYPE(restype,P,*types)(table[slot])(obj,*args)
+    def ok(hr):
+        if hr<0:raise OSError(f'Windows folder dialog: HRESULT 0x{hr & 0xffffffff:08X}')
+    def release(obj):
+        if obj.value:call(obj,2,W.ULONG,[])
+    ok(create(C.byref(clsid),None,1,C.byref(iid),C.byref(dialog)))
     try:
-        # SHGetPathFromIDListEx accepts a caller-specified buffer length.
-        # Fall back to the legacy API if the export is not available.
-        get_path_ex=getattr(sh,'SHGetPathFromIDListEx',None)
-        if get_path_ex is not None:
-            ok=get_path_ex(pidl,path,len(path),0)
-        else:
-            ok=sh.SHGetPathFromIDListW(pidl,path)
-        if not ok:
-            raise RuntimeError(tr('無法取得所選資料夾的路徑。','Could not resolve the selected folder path.'))
-        return path.value
+        opts=W.DWORD();ok(call(dialog,10,C.c_long,[C.POINTER(W.DWORD)],C.byref(opts)))
+        ok(call(dialog,9,C.c_long,[W.DWORD],opts.value|0x20|0x40|0x800|0x8))
+        ok(call(dialog,17,C.c_long,[W.LPCWSTR],title))
+        if initial:
+            try:
+                path=Path(initial).expanduser()
+                if path.is_dir():
+                    parse=api(sh,'SHCreateItemFromParsingName',C.c_long,[W.LPCWSTR,P,C.POINTER(GUID),C.POINTER(P)])
+                    if parse(str(path.resolve()),None,C.byref(shell_iid),C.byref(folder_item))>=0:
+                        call(dialog,12,C.c_long,[P],folder_item)
+            except OSError:pass
+        hr=call(dialog,3,C.c_long,[P],hw)
+        if hr & 0xffffffff==0x800704c7:return None
+        ok(hr);ok(call(dialog,20,C.c_long,[C.POINTER(P)],C.byref(item)))
+        ok(call(item,5,C.c_long,[W.DWORD,C.POINTER(P)],0x80058000,C.byref(name)))
+        return C.wstring_at(name) if name.value else None
     finally:
-        ole.CoTaskMemFree(pidl)
+        if name.value:ole.CoTaskMemFree(name)
+        release(item);release(folder_item);release(dialog)
 
 def folder(id):
-    path=choose_folder(tr('選擇資料夾','Choose folder'))
+    path=choose_folder(tr('選擇資料夾','Choose folder'),text(id))
     if path is not None:
         put(id,path)
+        if id==15 and mode in ('preview','favorites'):refresh(True,True)
 def stop_media():
     global playing,image
     mm.mciSendStringW('close laa_media',None,0,None);playing=False
     if image.value:gp.GdipDisposeImage(image);image=P()
     if canvas:u.InvalidateRect(canvas,None,True)
+def favorite_button():
+    put(66,tr('取消收藏','Remove favorite') if selected and selected.get('favorite') else tr('加入收藏','Add to favorites'))
+    u.EnableWindow(controls[66],selected is not None)
+    u.InvalidateRect(controls[66],None,True)
+
+# The grid is image-only; all names and metadata remain in choose()'s details pane.
+# Keep native icon layout, scrolling, selection and keyboard handling, but draw
+# the tile ourselves so Windows never blends the thumbnail with selection blue.
+THUMB_SIZE=96
+TILE_SPACING=116
+
+def draw_asset_tile(cd):
+    if cd.dwDrawStage==1: # CDDS_PREPAINT
+        return 0x20 # CDRF_NOTIFYITEMDRAW
+    if cd.dwDrawStage!=0x10001: # CDDS_ITEMPREPAINT
+        return 0
+    i=int(cd.dwItemSpec);lv=cd.hdr.hwndFrom;dc=cd.hdc
+    if not 0<=i<len(items):return 0x104 # SKIPDEFAULT | SKIPPOSTPAINT
+    icon=W.RECT();icon.left=1 # LVIR_ICON
+    if not SM(lv,0x100e,i,C.addressof(icon)):return 0x104 # LVM_GETITEMRECT
+    if icon.right<=icon.left or icon.bottom<=icon.top:return 0x104
+    # Use the native icon rectangle so positions remain correct after scrolling.
+    x=icon.left+(icon.right-icon.left-THUMB_SIZE)//2
+    y=icon.top+(icon.bottom-icon.top-THUMB_SIZE)//2
+    r=(x,y,x+THUMB_SIZE,y+THUMB_SIZE)
+    rect(dc,r,INPUT)
+    it=LVITEM();it.mask=2;it.iItem=i;it.iImage=-1 # LVIF_IMAGE
+    if thumbs and SM(lv,0x104b,0,C.addressof(it)) and it.iImage>=0: # LVM_GETITEMW
+        cc.ImageList_Draw(thumbs,it.iImage,dc,x,y,0) # ILD_NORMAL, never ILD_SELECTED/BLEND
+    else:
+        frame(dc,r,LINE) # blank placeholder while thumbnail loads
+    if items[i].get('favorite'):
+        # Small gold marker; no filename, type label or selection text.
+        star=(r[2]-20,r[1]+3,r[2]-3,r[1]+20)
+        rect(dc,star,INPUT)
+        drawtext(dc,'★',star,GOLD,14,700,0x25)
+    if SM(lv,0x102c,i,2)&2: # LVM_GETITEMSTATE / LVIS_SELECTED
+        frame(dc,r,GOLD)
+        frame(dc,(r[0]+1,r[1]+1,r[2]-1,r[3]-1),GOLD)
+    return 0x104 # suppress native label, tinted selection and focus rectangle
+
+def toggle_favorite():
+    if not selected or root is None:return
+    selected['favorite']=A.set_favorite(root,selected['hash'],not selected.get('favorite'))
+    if mode=='favorites':refresh();return
+    idx=SM(controls[35],0x100c,U(-1).value,2)
+    if 0<=idx<len(items):
+        SM(controls[35],0x1015,idx,idx) # redraw star, do not change the label
+    favorite_button()
+
 def choose():
     global selected,image
     stop_media();idx=SM(controls[35],0x100c,U(-1).value,2)
     selected=items[idx] if 0<=idx<len(items) else None
+    favorite_button()
     if not selected:put(36,'');u.InvalidateRect(canvas,None,True);return
     p=root/selected['path']
     aliases=A.asset_aliases(root,selected['hash'])
@@ -395,17 +710,87 @@ def play():
     if rc:
         b=C.create_unicode_buffer(512);mm.mciGetErrorStringW(rc,b,len(b));mm.mciSendStringW('close laa_media',None,0,None);msg(tr('Windows 媒體解碼器不支援此格式：','Windows media codec could not play this file: ')+b.value)
     else:playing=True
+# Disposable, content-addressed thumbnails; never modify original assets.
+THUMB_DIR=_LOG_DIR/'thumbs-v1-96'
+THUMB_LIMIT=8000
+thumb_maintenance=threading.Lock()
+thumb_writes=0
+thumb_last_trim=0.0
+thumb_trim_future=None
+thumb_housekeeping=ThreadPoolExecutor(max_workers=1,thread_name_prefix='thumb-maintenance')
+
+def _trim_disk():
+    try:
+        files=[]
+        with os.scandir(THUMB_DIR) as entries:
+            for f in entries:
+                if not f.name.endswith('.bmp'):continue
+                try:files.append((f.stat().st_mtime,f.path))
+                except OSError:pass
+        for _,f in sorted(files)[:max(0,len(files)-THUMB_LIMIT)]:
+            try:os.unlink(f)
+            except OSError:pass
+    except OSError:pass
+
+def trim_thumbs():
+    global thumb_writes,thumb_last_trim,thumb_trim_future
+    with thumb_maintenance:
+        thumb_writes+=1
+        now=time.monotonic()
+        if thumb_writes<256 or now-thumb_last_trim<30:return
+        if thumb_trim_future and not thumb_trim_future.done():return
+        thumb_writes=0;thumb_last_trim=now
+        thumb_trim_future=thumb_housekeeping.submit(_trim_disk)
+
+def disk_thumb_path(a):
+    h=a.get('hash','')
+    if a.get('kind')!='image' or len(h)!=64 or any(x not in '0123456789abcdef' for x in h):return None
+    return THUMB_DIR/(h+'.bmp')
+
+def read_disk_thumb(path):
+    bmp=P();hb=P()
+    try:
+        if gp.GdipLoadImageFromFile(str(path),C.byref(bmp)):return None
+        w=W.UINT();h=W.UINT()
+        if gp.GdipGetImageWidth(bmp,C.byref(w)) or gp.GdipGetImageHeight(bmp,C.byref(h)) or (w.value,h.value)!=(96,96):return None
+        if gp.GdipCreateHBITMAPFromBitmap(bmp,C.byref(hb),0xff21160f):return None
+        result=hb.value;hb=P();return result
+    finally:
+        if bmp.value:gp.GdipDisposeImage(bmp)
+        if hb.value:g.DeleteObject(hb)
+
+def save_disk_thumb(bmp,path):
+    if path is None:return
+    temp=path.with_name(path.stem+'.'+uuid.uuid4().hex+'.tmp')
+    try:
+        path.parent.mkdir(parents=True,exist_ok=True)
+        if not gp.GdipSaveImageToFile(bmp,str(temp),C.byref(BMP_ENCODER),None):
+            os.replace(temp,path)
+            trim_thumbs()
+    except OSError:pass
+    finally:
+        try:temp.unlink(missing_ok=True)
+        except OSError:pass
+
 def render_thumb(a,source_root):
+    disk=disk_thumb_path(a)
+    if disk is not None and disk.is_file():
+        hit=read_disk_thumb(disk)
+        if hit:return hit
+
     bmp=P();gr=P();im=P();hb=P()
     try:
         if gp.GdipCreateBitmapFromScan0(96,96,0,0x26200a,None,C.byref(bmp)):return None
         if gp.GdipGetImageGraphicsContext(bmp,C.byref(gr)):return None
         gp.GdipGraphicsClear(gr,0xff21160f if a['kind']=='image' else 0xff50351b)
-        if a['kind']=='image' and not gp.GdipLoadImageFromFile(str(source_root/a['path']),C.byref(im)):
+        if a['kind']=='image':
+            if gp.GdipLoadImageFromFile(str(source_root/a['path']),C.byref(im)):return None
             iw=W.UINT();ih=W.UINT();gp.GdipGetImageWidth(im,C.byref(iw));gp.GdipGetImageHeight(im,C.byref(ih))
             if iw.value and ih.value:
                 f=min(94/iw.value,94/ih.value,1.0);ww=max(1,int(iw.value*f));hh=max(1,int(ih.value*f))
-                gp.GdipSetInterpolationMode(gr,7);gp.GdipDrawImageRectI(gr,im,(96-ww)//2,(96-hh)//2,ww,hh)
+                gp.GdipSetInterpolationMode(gr,6)
+                if gp.GdipDrawImageRectI(gr,im,(96-ww)//2,(96-hh)//2,ww,hh):return None
+            else:return None
         if a['kind']!='image':
             ink=P()
             if not gp.GdipCreateSolidFill(0xffe8b84f,C.byref(ink)):
@@ -418,6 +803,7 @@ def render_thumb(a,source_root):
                 gp.GdipDeleteBrush(ink)
         gp.GdipDeleteGraphics(gr);gr=P()
         if gp.GdipCreateHBITMAPFromBitmap(bmp,C.byref(hb),0xff21160f):return None
+        save_disk_thumb(bmp,disk)
         result=hb.value;hb=P();return result
     finally:
         if hb.value:g.DeleteObject(hb)
@@ -425,7 +811,19 @@ def render_thumb(a,source_root):
         if gr.value:gp.GdipDeleteGraphics(gr)
         if bmp.value:gp.GdipDisposeImage(bmp)
 # Background database queries and thumbnail decoding; only UI thread changes controls.
-preview_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='preview')
+preview_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='preview-query')
+# Keep a small number of large source images in memory at once.
+preview_ram=A.available_memory()
+thumb_workers=min(3 if preview_ram>=8*1024**3 else 2 if preview_ram>=4*1024**3 else 1,max(1,(os.cpu_count() or 2)//2))
+thumb_pool=ThreadPoolExecutor(max_workers=thumb_workers,thread_name_prefix='preview-thumb')
+preview_reader=A.PreviewReader()
+preview_futures=[]
+def cancel_preview_tasks():
+    for future in preview_futures:future.cancel()
+    preview_futures.clear()
+def submit_preview(pool,fn,*args):
+    preview_futures[:]=[f for f in preview_futures if not f.done()]
+    preview_futures.append(pool.submit(fn,*args))
 preview_queue=Queue()
 preview_generation=0
 preview_cache=OrderedDict()
@@ -454,23 +852,22 @@ def clear_list():
     finally:
         SM(lv,0xb,1,0);u.InvalidateRect(lv,None,True);refreshing=False
 
-def load_page(gen,p,q,kind,requested,category):
+def load_page(gen,p,q,kind,requested,category,force=False,favorites_only=False):
     if gen!=preview_generation or preview_closed:return
     try:
         if not (p/'archive.sqlite3').is_file():
             data={'items':[],'total':0,'page':1,'categories':[]};p=None
         else:
             if p not in preview_initialized:
-                with A.connect(p):pass
+                A.ensure_preview_schema(p)
                 preview_initialized.add(p)
-            data=A.query_assets(p,q,kind,requested,100,category)
-            data['categories']=A.categories(p)
+            data=preview_reader.read(p,q,kind,requested,100,category,lambda:gen!=preview_generation or preview_closed,force,favorites_only)
         if gen==preview_generation and not preview_closed:preview_queue.put(('page',gen,p,data))
     except Exception as e:
         if gen==preview_generation and not preview_closed:preview_queue.put(('error',gen,str(e)))
 
 def load_thumbs(gen,p,pending):
-    # One decoder at a time: avoids memory spikes from several large PNGs.
+    # Each lane checks its generation before decoding the next image.
     for indices,a,key in pending:
         if gen!=preview_generation or preview_closed:return
         try:hb=render_thumb(a,p)
@@ -485,64 +882,79 @@ def apply_page(p,data,gen):
     previous=chosen_category();populate_categories(data['categories'],previous)
     if previous and previous not in category_values:
         refresh(True);return
-    lv=controls[35];pending={};refreshing=True
+    lv=controls[35];pending={};image_indices={};refreshing=True
     SM(lv,0xb,0,0)
     try:
         for i,a in enumerate(items):
             key=cache_key(a,p);ix=-1
             if key in preview_cache:
                 preview_cache.move_to_end(key)
-                if thumbs:ix=cc.ImageList_Add(thumbs,preview_cache[key],None)
+                if thumbs:
+                    if key not in image_indices:image_indices[key]=cc.ImageList_Add(thumbs,preview_cache[key],None)
+                    ix=image_indices[key]
             else:
                 if key not in pending:pending[key]=([],a,key)
                 pending[key][0].append(i)
-            lab=f"[{a['kind']}] {a['name']}"
-            it=LVITEM();it.mask=3;it.iItem=i;it.pszText=lab;it.iImage=ix
+            it=LVITEM();it.mask=3;it.iItem=i;it.pszText='';it.iImage=ix
             SM(lv,0x104d,0,C.addressof(it))
     finally:
         SM(lv,0xb,1,0);u.InvalidateRect(lv,None,True);refreshing=False
     page_status()
-    if pending:preview_pool.submit(load_thumbs,gen,p,list(pending.values()))
+    if pending:
+        work=list(pending.values())
+        for lane in range(thumb_workers):
+            chunk=work[lane::thumb_workers]
+            if chunk:submit_preview(thumb_pool,load_thumbs,gen,p,chunk)
 
 def pump_preview():
-    for _ in range(16):
-        try:event=preview_queue.get_nowait()
-        except Empty:break
-        tag,gen,*payload=event
-        if gen!=preview_generation or preview_closed:
-            if tag=='thumb':g.DeleteObject(payload[-1])
-            continue
-        if tag=='page':apply_page(*payload,gen)
-        elif tag=='error':
-            page_status();msg(payload[0])
-        elif tag=='thumb':
-            indices,key,hb=payload
-            if key in preview_cache:
-                g.DeleteObject(hb);hb=preview_cache[key]
-            else:preview_cache[key]=hb
-            preview_cache.move_to_end(key)
-            while len(preview_cache)>400:
-                _,old=preview_cache.popitem(last=False);g.DeleteObject(old)
-            if thumbs:
-                ix=cc.ImageList_Add(thumbs,hb,None)
-                if ix>=0:
-                    for i in indices:
-                        if i>=len(items):continue
-                        it=LVITEM();it.mask=2;it.iItem=i;it.iImage=ix
-                        SM(controls[35],0x104c,0,C.addressof(it)) # LVM_SETITEMW
-    # ListView invalidates the individual item after changing its image.
+    deadline=time.monotonic()+0.012
+    dirty=[];lv=controls[35];paused=False
+    try:
+        for _ in range(32):
+            if time.monotonic()>deadline:break
+            try:event=preview_queue.get_nowait()
+            except Empty:break
+            tag,gen,*payload=event
+            if gen!=preview_generation or preview_closed:
+                if tag=='thumb':g.DeleteObject(payload[-1])
+                continue
+            if tag!='thumb' and paused:
+                SM(lv,0xb,1,0);paused=False;u.InvalidateRect(lv,None,False);dirty.clear()
+            if tag=='page':apply_page(*payload,gen)
+            elif tag=='error':page_status();msg(payload[0])
+            elif tag=='thumb':
+                indices,key,hb=payload
+                if key in preview_cache:
+                    g.DeleteObject(hb);hb=preview_cache[key]
+                else:preview_cache[key]=hb
+                preview_cache.move_to_end(key)
+                while len(preview_cache)>400:
+                    _,old=preview_cache.popitem(last=False);g.DeleteObject(old)
+                if thumbs:
+                    ix=cc.ImageList_Add(thumbs,hb,None)
+                    if ix>=0:
+                        if not paused:SM(lv,0xb,0,0);paused=True
+                        for i in indices:
+                            if i>=len(items):continue
+                            it=LVITEM();it.mask=2;it.iItem=i;it.iImage=ix
+                            SM(lv,0x104c,0,C.addressof(it));dirty.append(i)
+    finally:
+        if paused:
+            SM(lv,0xb,1,0)
+            if dirty:SM(lv,0x1015,min(dirty),max(dirty)) # LVM_REDRAWITEMS
 
-def refresh(reset=False):
+def refresh(reset=False,force=False):
     global page,total,items,root,selected,preview_generation
     if reset:page=1;total=0
     preview_generation+=1
+    cancel_preview_tasks()
     gen=preview_generation
     p=Path(os.path.expandvars(text(15))).expanduser().resolve()
     kind=['','image','audio','video'][max(0,min(3,SM(controls[32],0x147,0,0)))]
     q=text(31)
-    stop_media();selected=None;items=[];root=None;put(36,'')
+    stop_media();selected=None;items=[];root=None;put(36,'');favorite_button()
     clear_list();page_status(True)
-    preview_pool.submit(load_page,gen,p,q,kind,page,chosen_category())
+    submit_preview(preview_pool,load_page,gen,p,q,kind,page,chosen_category(),force,mode=='favorites')
 
 def jump_page():
     global page
@@ -554,7 +966,11 @@ def jump_page():
 def close_preview():
     global preview_generation,preview_closed
     preview_generation+=1;preview_closed=True
+    cancel_preview_tasks()
     preview_pool.shutdown(wait=True,cancel_futures=True)
+    thumb_pool.shutdown(wait=True,cancel_futures=True)
+    thumb_housekeeping.shutdown(wait=True,cancel_futures=True)
+    preview_reader.close()
     while not preview_queue.empty():
         event=preview_queue.get_nowait()
         if event[0]=='thumb':g.DeleteObject(event[-1])
@@ -626,22 +1042,27 @@ def stop():
     A.cancel()
 def switch(m):
     global mode,preview_generation
-    if m=='preview' and A.STATE.get('reorganizing'):msg(tr('分類中，請等候完成或停止。','Classification is running; finish or stop it before previewing.'));return
+    if m in ('preview','favorites') and A.STATE.get('reorganizing'):msg(tr('分類中，請等候完成或停止。','Classification is running; finish or stop it before previewing.'));return
+    changed=mode!=m
     mode=m
     for i,h in controls.items():
-        visible=groups[i] in ('all',m) and not (m=='about' and i in (15,16,43))
+        visible=groups[i] in ('all','preview' if m=='favorites' else m) and not (m=='about' and i in (15,16,43))
         u.ShowWindow(h,5 if visible else 0)
     layout();redraw_buttons()
-    if m=='preview':refresh()
-    else:preview_generation+=1;stop_media()
+    if m in ('preview','favorites'):
+        if changed:put(31,'');populate_filter();populate_categories(keep='')
+        refresh(changed)
+    else:preview_generation+=1;cancel_preview_tasks();stop_media()
 def translate():
     global lang
-    lang='en' if lang=='zh' else 'zh'
+    index=SM(controls[3],0x147,0,0)
+    if not 0<=index<len(LANGUAGES):return
+    lang=LANGUAGES[index]
     for i,(a,b) in labels.items():
-        if i not in (11,13,15,17,27,31,32,35,36,40,41,53,58,62,64):put(i,tr(a,b))
+        if i not in (3,11,13,15,17,27,31,32,35,36,40,41,53,58,62,64,66):put(i,tr(a,b))
     kind=max(0,SM(controls[32],0x147,0,0));populate_filter(kind);populate_categories(keep=chosen_category())
-    if mode=='preview':refresh()
-    u.InvalidateRect(hw,None,True);redraw_buttons();tick()
+    if mode in ('preview','favorites'):refresh()
+    favorite_button();u.InvalidateRect(hw,None,True);redraw_buttons();tick()
     try:
         p=A.CONFIG.with_name('language.txt');p.parent.mkdir(parents=True,exist_ok=True);p.write_text(lang)
     except OSError:pass
@@ -678,8 +1099,9 @@ def tick():
         u.InvalidateRect(controls[63],None,False)
     u.EnableWindow(controls[28],not state['running']);u.EnableWindow(controls[29],state['running'])
     for i in (56,57,60,61):u.EnableWindow(controls[i],not state['running'])
-    u.EnableWindow(controls[2],not state.get('reorganizing',False))
-    put(41,f"{state['done']}/{state['total']} | "+tr('新增','Added')+f" {state['added']} | "+tr('錯誤','Errors')+f" {state['errors']} | {state['message']}")
+    
+    for i in (2,65):u.EnableWindow(controls[i],not state.get('reorganizing',False))
+    put(41,f"{state['done']}/{state['total']} | "+tr('新增','Added')+f" {state['added']} | "+tr('錯誤','Errors')+f" {state['errors']} | {localized_status(state['message'])}")
     lines='\r\n'.join(state['logs'])
     if lines!=last_log:
         last_log=lines;put(27,lines);SM(controls[27],0xb1,len(lines),len(lines));SM(controls[27],0xb7,0,0)
@@ -742,8 +1164,13 @@ def main_proc(h,m,w,l):
         color=INPUT if i in (11,13,15,17,27,31,32,36,53) or i==58 or m in (0x133,0x134) else SIDE if i==41 else PANEL
         g.SetTextColor(w,LIGHT);g.SetBkColor(w,color);g.SetBkMode(w,2)
         return brush(color)
+    if m==0x2c and l:
+        mi=C.cast(l,C.POINTER(MEASUREITEM)).contents
+        if mi.CtlType==3 and mi.CtlID in COMBO_IDS:mi.itemHeight=28;return 1
     if m==0x2b and l:
         di=C.cast(l,C.POINTER(DRAWITEM)).contents
+        if di.CtlType==3 and di.CtlID in COMBO_IDS:
+            draw_combo(di);return 1
         if di.CtlType==4 and di.CtlID in controls:
             draw_button(di);return 1
     if not ready and m != 2:
@@ -758,22 +1185,30 @@ def main_proc(h,m,w,l):
             mmx=C.cast(l,C.POINTER(MINMAX)).contents
             mmx.minTrackSize.x=980;mmx.minTrackSize.y=770
             return 0
-        if m==0x4e and l and not refreshing:
+        if m==0x4e and l:
             n=C.cast(l,C.POINTER(NMHDR)).contents
-            if n.idFrom==35 and n.code==C.c_uint(-101).value:
+            if n.idFrom==35 and n.code==C.c_uint(-12).value: # NM_CUSTOMDRAW
+                return draw_asset_tile(C.cast(l,C.POINTER(NMCUSTOMDRAW)).contents)
+            if not refreshing and n.idFrom==35 and n.code==C.c_uint(-101).value:
                 v=C.cast(l,C.POINTER(NMLISTVIEW)).contents
-                if v.uNewState&2 and not v.uOldState&2:choose()
+                if (v.uNewState^v.uOldState)&2:
+                    if v.iItem>=0:SM(controls[35],0x1015,v.iItem,v.iItem)
+                    # Update the existing right-hand pane, including deselection.
+                    if v.uNewState&2 or SM(controls[35],0x100c,U(-1).value,2)<0:choose()
                 return 0
         if m==0x111:
             i=w&0xffff;code=(w>>16)&0xffff
+            if i in COMBO_IDS and code in (1,7,8):u.InvalidateRect(controls[i],None,False)
             if i==35 and code==1:choose()
-            elif i in (32,58) and code==1 and mode=='preview':refresh(True)
+            elif i==3 and code==1:translate()
+            elif i in (32,58) and code==1 and mode in ('preview','favorites'):refresh(True)
             elif code==0:
                 if i in CHECKS:check(i,not checked(i))
                 elif i==1:switch('extract')
                 elif i==2:switch('preview')
                 elif i==5:switch('about')
-                elif i==3:translate()
+                elif i==65:switch('favorites')
+                elif i==66:toggle_favorite()
                 elif i in (12,14,16):folder(i-1)
                 elif i==28:start()
                 elif i==29:stop()
@@ -781,7 +1216,7 @@ def main_proc(h,m,w,l):
                 elif i==57:edit_rules()
                 elif i==60:transfer_rules(True)
                 elif i==61:transfer_rules(False)
-                elif i==30:refresh(True)
+                elif i==30:refresh(True,True)
                 elif i==33:
                     global page
                     page=max(1,page-1);refresh()
@@ -812,8 +1247,13 @@ def main():
     global hw,canvas,lang,ready,logo
     trace('main entered')
     try:lang=A.CONFIG.with_name('language.txt').read_text().strip()
-    except OSError:pass
-    if lang not in ('zh','en'):lang='zh'
+    except OSError:
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,r'SOFTWARE\Crossing Dead\Limbus Asset Archive',0,winreg.KEY_READ|winreg.KEY_WOW64_64KEY) as key:
+                lang={'1028':'zh','2052':'zh-CN','1033':'en'}.get(str(winreg.QueryValueEx(key,'InstallLanguage')[0]),'zh')
+        except OSError:pass
+    if lang not in LANGUAGES:lang='zh'
     ole.CoInitialize(None);tok=U()
     rc=gp.GdiplusStartup(C.byref(tok),C.byref(GSI(1,None,False,False)),None)
     if rc:raise RuntimeError(f'GDI+ startup failed: {rc}')
@@ -825,7 +1265,7 @@ def main():
         wc=WC(3,proc,0,0,INST,icon,u.LoadCursorW(None,P(32512)),background_brush,None,name)
         if not u.RegisterClassW(C.byref(wc)):raise C.WinError(C.get_last_error())
     trace('Window classes registered; creating main window')
-    hw=CW(0,'LaaDesktop','Limbus Asset Archive 0.3.7 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,850,None,None,INST,None)
+    hw=CW(0,'LaaDesktop','Limbus Asset Archive 1.0.3 | 跨越死亡 · Crossing Dead',0x02cf0000,60,35,1180,850,None,None,INST,None)
     if not hw:raise C.WinError(C.get_last_error())
     trace(f'Main window created: {hw}')
     u.ShowWindow(hw,1)
@@ -837,7 +1277,7 @@ def main():
     def b(i,a,e,x,y,w,h=30,group='all'):return ctrl(i,'BUTTON',a,e,x,y,w,h,TAB,group)
     def st(i,a,e,x,y,w,h=24,group='all'):return ctrl(i,'STATIC',a,e,x,y,w,h,0,group)
     def ed(i,x,y,w,h=28,group='all',extra=0):return ctrl(i,'EDIT','','',x,y,w,h,TAB|0x80|extra,group,0)
-    b(1,'解包','Extract',16,12,130);b(2,'素材預覽','Preview',154,12,130);b(3,'English','繁體中文',990,12,125);b(5,'關於','About',16,200,160)
+    b(1,'解包','Extract',16,12,130);b(2,'素材預覽','Preview',154,12,130);ctrl(3,'COMBOBOX','','',990,12,125,150,TAB|3|0x200000);populate_languages();b(5,'關於','About',16,200,160);b(65,'收藏資源','Favorites',16,245,160)
     st(10,'Unity 快取','Unity cache',16,65,200,group='extract');ed(11,220,62,785,group='extract');b(12,'瀏覽','Browse',1012,62,102,group='extract')
     st(42,'Steam 遊戲目錄','Steam game folder',16,105,200,group='extract');ed(13,220,102,785,group='extract');b(14,'瀏覽','Browse',1012,102,102,group='extract')
     st(43,'素材庫／輸出目錄','Archive / output',16,145,200,group='all');ed(15,220,142,785);b(16,'瀏覽','Browse',1012,142,102)
@@ -855,18 +1295,20 @@ def main():
     populate_filter()
     st(59,'素材分類','Category',0,0,150,group='preview');ctrl(58,'COMBOBOX','','',0,0,350,360,TAB|3|0x200000,'preview');populate_categories()
     b(30,'搜尋／重新整理','Search / refresh',675,62,170,group='preview');b(33,'上一頁','Previous',16,190,120,group='preview');b(34,'下一頁','Next',145,190,120,group='preview');st(40,'','',280,196,300,group='preview');ed(53,800,190,68,group='preview',extra=0x2000);b(54,'跳轉頁碼','Go to page',875,190,94,group='preview')
-    ctrl(35,'SysListView32','','',16,230,455,440,TAB|0x200000|4|8,'preview');SM(controls[35],0x1035,0,(136<<16)|135)
+    ctrl(35,'SysListView32','','',16,230,455,440,TAB|0x200000|4|8,'preview');SM(controls[35],0x1035,0,(TILE_SPACING<<16)|TILE_SPACING)
+    SM(controls[35],0x1036,0x10000,0x10000) # LVS_EX_DOUBLEBUFFER (v6)
     SM(controls[35],0x1001,0,INPUT);SM(controls[35],0x1024,0,LIGHT);SM(controls[35],0x1026,0,INPUT)
     canvas=ctrl(50,'LaaPreview','','',486,230,628,290,0,'preview')
     ed(36,486,530,628,92,'preview',0x4|0x800|0x1000|0x200000|0x40)
     b(37,'播放','Play',486,632,100,group='preview');b(38,'停止播放','Stop playback',595,632,140,group='preview');b(39,'另存素材','Export asset',745,632,150,group='preview')
+    b(66,'加入收藏','Add to favorites',486,600,200,group='preview');favorite_button()
     st(41,'','',16,690,1098)
     trace("Loading configuration")
     c=A.default_config()
     trace("Configuration loaded")
     for i,key in [(11,'cache'),(13,'game'),(15,'output'),(17,'unity')]:put(i,c[key])
     for i,key in [(20,'images'),(21,'audio'),(22,'video'),(23,'banks'),(24,'disk'),(25,'test'),(26,'force'),(52,'fast'),(55,'classify')]:check(i,c[key] if key!='banks' else c.get(key,True))
-    switch('extract');ready=True;u.ShowWindow(hw,5);u.InvalidateRect(hw,None,True);redraw_buttons();u.SetTimer(hw,1,500,None);u.SetTimer(hw,2,40,None)
+    switch('extract');ready=True;u.ShowWindow(hw,5);u.InvalidateRect(hw,None,True);redraw_buttons();u.SetTimer(hw,1,500,None);u.SetTimer(hw,2,25,None)
     trace('UI initialized; entering message loop')
     faulthandler.cancel_dump_traceback_later()
     message=W.MSG()

@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="0.3.7" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
-    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeMessage)" IgnoreLanguage="yes" AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" />
-    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+  <Package Name="Limbus Asset Archive" Manufacturer="Crossing Dead" Version="1.0.3" UpgradeCode="7E34A9C1-2D8B-4EF7-BB51-2A51A68B8B1B" Scope="perMachine" Codepage="65001" Language="$(var.ProductLanguage)" ProductCode="$(var.ProductCode)">
+    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeMessage)" IgnoreLanguage="yes" AllowSameVersionUpgrades="no" Schedule="afterInstallInitialize" />
+    <Media Id="1" Cabinet="payload.cab" EmbedCab="no" CompressionLevel="high" />
     <Icon Id="AppIcon.ico" SourceFile="app\icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
     <StandardDirectory Id="ProgramFiles64Folder">
@@ -844,6 +844,9 @@
           <Component Id="Cb77bb174ccf05b6a4f2538fb" Guid="daa52f1e-c927-5dfa-be15-958c3d8c7de7" Bitness="always64">
             <File Id="Fb77bb174ccf05b6a4f2538fb" Source="app\native.py" KeyPath="yes" />
           </Component>
+          <Component Id="CInstallLanguage" Guid="72eb783d-d1e1-52f2-bd4b-db6747ed0fcd" Bitness="always64">
+            <RegistryValue Root="HKLM" Key="SOFTWARE\Crossing Dead\Limbus Asset Archive" Name="InstallLanguage" Type="integer" Value="$(var.ProductLanguage)" KeyPath="yes" />
+          </Component>
           <Component Id="CClassification0" Guid="a3e6a65f-9f60-5410-81d5-2216ac05d3b3" Bitness="always64">
             <File Id="FClassification0" Source="app\classification.py" KeyPath="yes" />
           </Component>
@@ -1131,6 +1134,7 @@
       <ComponentRef Id="C0c35be0c5732bb4ec19d258f" />
       <ComponentRef Id="C66509b1230e91c8add4623b0" />
       <ComponentRef Id="C760a78193c3801a99a7944a6" />
+      <ComponentRef Id="CInstallLanguage" />
       <ComponentRef Id="CClassification0" />
       <ComponentRef Id="CClassification1" />
       <ComponentRef Id="CLimbusLogoTheme" />

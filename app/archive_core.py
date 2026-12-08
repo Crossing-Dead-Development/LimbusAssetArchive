@@ -7,7 +7,7 @@ BASE=Path(__file__).resolve().parent
 os.environ['DOTNET_ROOT']=str(BASE/'runtime')
 os.environ['DOTNET_ROOT_X64']=str(BASE/'runtime')
 CONFIG=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'CrossingDead'/'LimbusAssetArchive'/'config.json'
-VERSION='0.3.7'
+VERSION='1.0.3'
 from classification import Classifier, metadata_index, lookup, LogIndexes, safe_segment
 
 PNG=b'\x89PNG\r\n\x1a\n'
@@ -40,14 +40,15 @@ def progress_plan(entries,fast):
     with LOCK:
         PROGRESS['jobs']={idx:[max(1,weight),0.0,('bank' if fast and kind=='bank' else 'unity' if fast else 'serial'),'queued','',0,0] for idx,kind,weight in entries}
         PROGRESS['lanes']={v[2]:now for v in PROGRESS['jobs'].values()}
+        PROGRESS['started_lanes']=set()
 def job_progress(idx,fraction,stage,detail='',count=0,total=0):
     with LOCK:
         j=PROGRESS.get('jobs',{}).get(idx)
         if j is not None:
             if j[3]=='queued':
                 lane=j[2]
-                if not any(x[2]==lane and x[3]!='queued' for x in PROGRESS['jobs'].values()):
-                    PROGRESS['lanes'][lane]=time.monotonic()
+                if lane not in PROGRESS['started_lanes']:
+                    PROGRESS['started_lanes'].add(lane);PROGRESS['lanes'][lane]=time.monotonic()
             j[1]=max(j[1],min(1.0,max(0.0,fraction)))
             j[3:]=[stage,detail,count,total]
 def progress_snapshot():
@@ -106,8 +107,8 @@ class ArchiveConnection(sqlite3.Connection):
         try:return super().__exit__(*exc)
         finally:self.close()
 
-def connect(root):
-    db=sqlite3.connect(root/'archive.sqlite3',timeout=30,factory=ArchiveConnection)
+def connect(root, **kwargs):
+    db=sqlite3.connect(root/'archive.sqlite3',timeout=30,factory=ArchiveConnection,**kwargs)
     db.execute('PRAGMA journal_mode=WAL'); db.execute('PRAGMA foreign_keys=ON')
     db.executescript('''CREATE TABLE IF NOT EXISTS assets(hash TEXT PRIMARY KEY, path TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, bytes INTEGER, width INTEGER, height INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS aliases(hash TEXT REFERENCES assets(hash), name TEXT, origin TEXT, run TEXT, UNIQUE(hash,name,origin));
@@ -125,6 +126,7 @@ def connect(root):
             if name not in existing:db.execute(f'ALTER TABLE {table} ADD COLUMN {name} {definition}')
     db.execute('CREATE INDEX IF NOT EXISTS assets_category_name ON assets(category,name,hash)')
     db.execute('CREATE INDEX IF NOT EXISTS aliases_category_hash ON aliases(category,hash)')
+    db.execute('CREATE TABLE IF NOT EXISTS favorites(hash TEXT PRIMARY KEY REFERENCES assets(hash) ON DELETE CASCADE, added TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)')
     db.commit()
     return db
 
@@ -184,9 +186,9 @@ def store_file(src,dest,sha,link=False):
     finally:
         if temp.exists():temp.unlink()
 
-def prepare_ingest(folder,origin,classifier,index,callback=None):
+def prepare_ingest(folder,origin,classifier,index,callback=None,candidates=None):
     # Read/validate/hash and classify outside the single SQLite writer lock.
-    candidates=[p for p in folder.rglob('*') if p.is_file() and not p.is_symlink() and p.suffix.lower() not in ('.xml','.json','.log')]
+    if candidates is None:candidates=[p for p in folder.rglob('*') if p.is_file() and not p.is_symlink() and p.suffix.lower() not in ('.xml','.json','.log')]
     prepared=[];rejected=0;total=len(candidates)
     for i,p in enumerate(candidates,1):
         if STOP.is_set():break
@@ -217,24 +219,36 @@ def ingest(db,root,folder,origin,run,move=False,classifier=None,enabled=True,ind
         if index is None:index=metadata_index(folder.rglob('*.xml'))
         prepared=prepare_ingest(folder,origin,classifier,index,callback)
     rows,rejected=prepared;n=0
+    # Bulk-fetch paths, retaining same-batch duplicate detection. SQLite's
+    # portable parameter limit is respected even with older embedded builds.
+    existing_paths={}
+    hashes=list(dict.fromkeys(row[6] for row in rows))
+    for start in range(0,len(hashes),800):
+        if STOP.is_set():break
+        chunk=hashes[start:start+800]
+        existing_paths.update(db.execute('SELECT hash,path FROM assets WHERE hash IN ('+','.join('?' for _ in chunk)+')',chunk))
+    aliases=[];new_assets=[]
     for i,(p,kind,ext,w,h,size,sha,exported,meta,cat,suffix) in enumerate(rows,1):
         if STOP.is_set():break
         try:
-            existing=db.execute('SELECT path FROM assets WHERE hash=?',(sha,)).fetchone()
-            rel=existing[0] if existing else classified_rel(root,kind,p.name,sha,ext,cat,suffix,enabled)
+            existing=existing_paths.get(sha)
+            rel=existing if existing else classified_rel(root,kind,p.name,sha,ext,cat,suffix,enabled)
             dest=checked_path(root,rel)
             if not dest.exists():store_file(p,dest,sha,link=move)
             if not existing:
-                db.execute('INSERT INTO assets(hash,path,name,kind,bytes,width,height,category) VALUES(?,?,?,?,?,?,?,?)',(sha,rel,p.stem+ext,kind,size,w,h,cat));n+=1
-            db.execute("""INSERT INTO aliases(hash,name,origin,run,category,container,asset_type,path_id,source)
+                new_assets.append((sha,rel,p.stem+ext,kind,size,w,h,cat));n+=1;existing_paths[sha]=rel
+            aliases.append((sha,exported,origin,run,cat,meta.get('Container',''),meta.get('Type',''),meta.get('PathID',''),meta.get('Source','')))
+        except (OSError,ValueError) as e:rejected+=1;log(f'Index failed / 索引失敗 {p}: {e}')
+        if callback and (i%32==0 or i==len(rows)):callback(.96+.03*i/max(1,len(rows)),'index','',i,len(rows))
+    # Keep the actual SQLite write transaction short: all file placement is done.
+    db.executemany('INSERT INTO assets(hash,path,name,kind,bytes,width,height,category) VALUES(?,?,?,?,?,?,?,?)',new_assets)
+    db.executemany("""INSERT INTO aliases(hash,name,origin,run,category,container,asset_type,path_id,source)
                 VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(hash,name,origin) DO UPDATE SET
                 category=excluded.category,container=CASE WHEN excluded.container<>'' THEN excluded.container ELSE aliases.container END,
                 asset_type=CASE WHEN excluded.asset_type<>'' THEN excluded.asset_type ELSE aliases.asset_type END,
                 path_id=CASE WHEN excluded.path_id<>'' THEN excluded.path_id ELSE aliases.path_id END,
                 source=CASE WHEN excluded.source<>'' THEN excluded.source ELSE aliases.source END""",
-                (sha,exported,origin,run,cat,meta.get('Container',''),meta.get('Type',''),meta.get('PathID',''),meta.get('Source','')))
-        except (OSError,ValueError) as e:rejected+=1;log(f'Index failed / 索引失敗 {p}: {e}')
-        if callback and (i%32==0 or i==len(rows)):callback(.96+.035*i/max(1,len(rows)),'index','',i,len(rows))
+                aliases)
     db.commit()
     with LOCK:STATE['added']+=n
     return n,rejected
@@ -392,7 +406,7 @@ def worker(c,root,sources,exe,vgm):
     scratch=root/'_work'/run;scratch.mkdir(parents=True,exist_ok=True)
     try:
         classifier=load_classifier()
-        with connect(root) as db:
+        with connect(root,check_same_thread=False) as db:
             jobs=[];unity_cfg=json.dumps({k:c[k] for k in ['unity','images','video','audio','cache_batch','batch']},sort_keys=True)
             if exe:unity_cfg+=str(exe)+str(exe.stat().st_mtime_ns)
             for src in sources:
@@ -438,7 +452,7 @@ def worker(c,root,sources,exe,vgm):
                 unity_workers=2
             bank_workers=(3 if cpus>=12 and memory>=12*1024**3 else 2) if fast and cpus>=4 else 1
             opts=dict(c)
-            opts['tasks']=max(1,min(8,cpus//unity_workers)) if fast else min(2,cpus)
+            opts['tasks']=max(1,min(12 if memory>=24*1024**3 else 8, max(1,cpus//unity_workers))) if fast else min(2,cpus)
             if fast:log(f'Fast / 高速: Unity {unity_workers} × {opts["tasks"]} threads; FMOD {bank_workers}')
             # Check all incremental fingerprints in one connection before scheduling.
             update(message='Checking incremental batches / 檢查增量批次')
@@ -460,6 +474,9 @@ def worker(c,root,sources,exe,vgm):
                 STATE['done']=skipped+preflight_errors
                 STATE['errors']+=preflight_errors
             progress_plan(plan,fast)
+            if fast:
+                weights={idx:weight for idx,kind,weight in plan}
+                entries.sort(key=lambda entry: -weights[entry[0]])
             log(f'{skipped} unchanged batches skipped / 跳過 {skipped} 個未變更批次')
             def process(entry):
                 idx,(kind,src,files,key,cfg),fp=entry
@@ -490,18 +507,25 @@ def worker(c,root,sources,exe,vgm):
                     rc,err=execute(args,logdir/f'{idx:05d}.log',kind,report)
                     report(.83,'metadata')
                     if STOP.is_set():return
-                    for x in out.rglob('*.xml'):
+                    # Enumerate output files once, sharing the result for XML and media.
+                    extracted=[p for p in out.rglob('*') if p.is_file() and not p.is_symlink()]
+                    xmls=[p for p in extracted if p.suffix.lower()=='.xml']
+                    candidates=[p for p in extracted if p.suffix.lower() not in ('.xml','.json','.log')]
+                    for x in xmls:
                         dest=logdir/f'{idx:05d}-{safe_name(x.stem)}.xml';shutil.copyfile(x,dest)
-                    index=metadata_index(out.rglob('*.xml'))
+                    index=metadata_index(xmls)
                     report(.85,'hash')
-                    prepared=prepare_ingest(out,origin,classifier,index,report)
+                    prepared=prepare_ingest(out,origin,classifier,index,report,candidates)
                     if STOP.is_set():return
                     report(.95,'wait')
-                    with writer,connect(root) as local:
+                    with writer:
                         if STOP.is_set():return
-                        n,rejected=ingest(local,root,out,origin,run,move=True,classifier=classifier,enabled=c.get('classify',True),index=index,prepared=prepared,callback=report)
-                        if not (rc or err or rejected) and not c['test'] and not STOP.is_set():
-                            local.execute('INSERT OR REPLACE INTO jobs(key,fingerprint) VALUES(?,?)',(key,fp));local.commit()
+                        try:
+                            n,rejected=ingest(db,root,out,origin,run,move=True,classifier=classifier,enabled=c.get('classify',True),index=index,prepared=prepared,callback=report)
+                            if not (rc or err or rejected) and not c['test'] and not STOP.is_set():
+                                db.execute('INSERT OR REPLACE INTO jobs(key,fingerprint) VALUES(?,?)',(key,fp));db.commit()
+                        except BaseException:
+                            db.rollback();raise
                     if rc or err or rejected:
                         with LOCK:STATE['errors']+=1
                         log(f'Batch {idx}: errors/unconverted items (exit={rc}); successful output retained, retry next time. / 有錯誤，保留成功結果。')
@@ -550,35 +574,145 @@ def library(root):
     if not (p/'archive.sqlite3').is_file():raise ValueError('No archive database found / 此資料夾尚未建立素材庫，請先執行提取。')
     LIB=p;return p
 
-def query_assets(root,q,kind,page,limit,category=''):
-    with closing(sqlite3.connect((root/'archive.sqlite3').resolve().as_uri()+'?mode=ro',uri=True,timeout=10)) as db:
-        db.row_factory=sqlite3.Row
-        db.execute('BEGIN')
-        sql=' FROM assets a WHERE 1=1';args=[]
-        if kind in {'image','audio','video'}:sql+=' AND kind=?';args.append(kind)
-        if category:
-            cond="(category=? OR substr(category,1,?)=?)"
-            values=[category,len(category)+1,category+'/']
-            sql+=' AND ('+cond+' OR EXISTS(SELECT 1 FROM aliases c WHERE c.hash=a.hash AND '+cond+'))'
-            args+=values+values
-        if q:
-            sql+=' AND (a.name LIKE ? OR a.hash LIKE ? OR a.category LIKE ? OR EXISTS(SELECT 1 FROM aliases b WHERE b.hash=a.hash AND (b.name LIKE ? OR b.origin LIKE ? OR b.container LIKE ? OR b.category LIKE ?)))';args.extend(['%'+q+'%']*7)
-        total=db.execute('SELECT count(*)'+sql,args).fetchone()[0]
-        page=max(1,min(int(page),max(1,(total+limit-1)//limit)))
-        rows=db.execute('SELECT a.*'+sql+' ORDER BY name,hash LIMIT ? OFFSET ?',args+[limit,(page-1)*limit]).fetchall()
-        return {'total':total,'root':str(root),'page':page,'items':[dict(r) for r in rows]}
+def ensure_preview_schema(root):
+    # Modern archives are opened read-only; only older schemas need migration.
+    with closing(_read_connection(root)) as db:
+        assets={r[1] for r in db.execute('PRAGMA table_info(assets)')}
+        aliases={r[1] for r in db.execute('PRAGMA table_info(aliases)')}
+        favorites=db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='favorites'").fetchone()
+    if not favorites or 'category' not in assets or not {'category','container','asset_type','path_id','source'}<=aliases:
+        with connect(root):pass
 
+def _read_connection(root, **kwargs):
+    db=sqlite3.connect((root/'archive.sqlite3').resolve().as_uri()+'?mode=ro',uri=True,timeout=10,**kwargs)
+    db.row_factory=sqlite3.Row
+    return db
+
+# Bounded result cache: one ordered hash list per active filter, at most two
+# lists of 120,000 entries. Large results fall back to indexed SQL paging.
+RESULT_CAP=120000
+
+def _query_assets_db(db,q,kind,page,limit,category='',counts=None,favorites_only=False,results=None):
+    sql=' FROM assets a WHERE 1=1';args=[]
+    if favorites_only:sql+=' AND a.hash IN (SELECT hash FROM favorites)'
+    if kind in {'image','audio','video'}:sql+=' AND a.kind=?';args.append(kind)
+    if category:
+        # '/' followed by any suffix is the binary range [category+'/', category+'0').
+        # UNION preserves alias membership without counting one asset twice.
+        sql+=' AND a.hash IN (SELECT hash FROM assets WHERE category=? OR (category>=? AND category<?) UNION SELECT hash FROM aliases WHERE category=? OR (category>=? AND category<?))'
+        args += [category,category+'/',category+'0']*2
+    if q:
+        if not category and not favorites_only:
+            # Broad text searches scan each source table once, rather than random alias lookups.
+            sql+=' AND a.hash IN (SELECT hash FROM assets WHERE name LIKE ? OR hash LIKE ? OR category LIKE ? UNION SELECT hash FROM aliases WHERE name LIKE ? OR origin LIKE ? OR container LIKE ? OR category LIKE ?)'
+        else:
+            sql+=' AND (a.name LIKE ? OR a.hash LIKE ? OR a.category LIKE ? OR EXISTS(SELECT 1 FROM aliases b WHERE b.hash=a.hash AND (b.name LIKE ? OR b.origin LIKE ? OR b.container LIKE ? OR b.category LIKE ?)))'
+        args.extend(['%'+q+'%']*7)
+    key=(q,kind,category,favorites_only)
+    hashes=None
+    if results is not None and (q or category or favorites_only):
+        if key in results:
+            hashes=results.pop(key);results[key]=hashes
+        else:
+            found=[r[0] for r in db.execute('SELECT a.hash'+sql+' ORDER BY a.name,a.hash LIMIT ?',args+[RESULT_CAP+1])]
+            hashes=found if len(found)<=RESULT_CAP else None
+            if len(results)>=2:results.pop(next(iter(results)))
+            results[key]=hashes
+    if hashes is not None:
+        total=len(hashes)
+    elif counts is not None and key in counts:
+        total=counts[key]
+    else:
+        total=db.execute('SELECT count(*)'+sql,args).fetchone()[0]
+    if counts is not None:
+        if len(counts)>=64 and key not in counts:counts.pop(next(iter(counts)))
+        counts[key]=total
+    page=max(1,min(int(page),max(1,(total+limit-1)//limit)))
+    offset=(page-1)*limit
+    if hashes is None:
+        # Read only indexed keys while skipping previous pages; fetch full rows
+        # and favorite flags for this page's (at most 100) assets.
+        keys=[r[0] for r in db.execute('SELECT a.hash'+sql+' ORDER BY a.name,a.hash LIMIT ? OFFSET ?',args+[limit,offset])]
+    else:keys=hashes[offset:offset+limit]
+    by_hash={}
+    for start in range(0,len(keys),500):
+        chunk=keys[start:start+500]
+        rows=db.execute('SELECT a.*, EXISTS(SELECT 1 FROM favorites fav WHERE fav.hash=a.hash) AS favorite FROM assets a WHERE a.hash IN ('+','.join('?' for _ in chunk)+')',chunk)
+        by_hash.update((r['hash'],dict(r)) for r in rows)
+    return {'total':total,'page':page,'items':[by_hash[h] for h in keys if h in by_hash]}
+
+def query_assets(root,q,kind,page,limit,category='',favorites_only=False):
+    ensure_preview_schema(root)
+    with closing(_read_connection(root)) as db:
+        db.execute('BEGIN')
+        return dict(_query_assets_db(db,q,kind,page,limit,category,favorites_only=favorites_only),root=str(root))
+
+def set_favorite(root,sha,value):
+    # Schema migration is performed by the Preview loader before selection.
+    with sqlite3.connect(root/'archive.sqlite3',timeout=5,factory=ArchiveConnection) as db:
+        db.execute('PRAGMA foreign_keys=ON')
+        if value:db.execute('INSERT OR IGNORE INTO favorites(hash) VALUES(?)',(sha,))
+        else:db.execute('DELETE FROM favorites WHERE hash=?',(sha,))
+    return bool(value)
 
 def asset_aliases(root,sha):
-    with closing(sqlite3.connect((root/'archive.sqlite3').resolve().as_uri()+'?mode=ro',uri=True,timeout=10)) as db:
-        return db.execute("SELECT name,origin || CASE WHEN container<>'' THEN ' | ' || container || ' | ' || asset_type || ' | PathID ' || path_id || ' | ' || source ELSE '' END FROM aliases WHERE hash=? LIMIT 30",(sha,)).fetchall()
+    with closing(_read_connection(root)) as db:
+        return [tuple(r) for r in db.execute("SELECT name,origin || CASE WHEN container<>'' THEN ' | ' || container || ' | ' || asset_type || ' | PathID ' || path_id || ' | ' || source ELSE '' END FROM aliases WHERE hash=? LIMIT 30",(sha,)).fetchall()]
 
-def categories(root):
-    with closing(sqlite3.connect((root/'archive.sqlite3').resolve().as_uri()+'?mode=ro',uri=True,timeout=10)) as db:
-        vals=db.execute('SELECT category FROM assets UNION SELECT category FROM aliases').fetchall()
+def _categories_db(db):
+    vals=db.execute('SELECT DISTINCT category FROM assets UNION SELECT DISTINCT category FROM aliases').fetchall()
     result=set()
     for (v,) in vals:
         if not v:continue
         parts=v.split('/')
         result.update('/'.join(parts[:i]) for i in range(1,len(parts)+1))
     return sorted(result,key=str.casefold)
+
+def categories(root):
+    with closing(_read_connection(root)) as db:
+        return _categories_db(db)
+
+class PreviewReader:
+    """One connection used by the page worker only; close after executor shutdown."""
+    def __init__(self):
+        self.db=None; self.root=None; self.identity=None
+        self.version=None; self.counts={}; self.results={}; self.category_list=None
+    def invalidate(self):
+        self.counts.clear();self.results.clear();self.category_list=None
+    def close(self):
+        if self.db is not None:self.db.close()
+        self.db=None;self.root=None;self.identity=None;self.version=None
+        self.invalidate()
+    def read(self,root,q,kind,page,limit,category='',cancelled=lambda:False,force=False,favorites_only=False):
+        root=Path(root)
+        st=(root/'archive.sqlite3').stat()
+        identity=(st.st_dev,st.st_ino)
+        if self.root!=root or self.identity!=identity:
+            self.close()
+            self.db=_read_connection(root,check_same_thread=False)
+            self.root=root;self.identity=identity
+        db=self.db
+        db.set_progress_handler(lambda: int(cancelled()), 2000)
+        try:
+            if force:self.invalidate()
+            for attempt in range(2):
+                if cancelled():raise InterruptedError()
+                version=db.execute('PRAGMA data_version').fetchone()[0]
+                if version!=self.version:
+                    self.invalidate();self.version=version
+                db.execute('BEGIN')
+                try:
+                    data=_query_assets_db(db,q,kind,page,limit,category,self.counts,favorites_only,self.results)
+                    if self.category_list is None:self.category_list=_categories_db(db)
+                    data.update(root=str(root),categories=list(self.category_list))
+                finally:
+                    db.rollback()
+                after=db.execute('PRAGMA data_version').fetchone()[0]
+                if after==version:return data
+                self.invalidate();self.version=after
+            return data
+        except BaseException:
+            self.invalidate()
+            raise
+        finally:
+            db.set_progress_handler(None,0)

@@ -1,10 +1,10 @@
-﻿param(
-    [ValidateSet('Both','zh-TW','en-US')][string]$Language = 'Both'
-)
+﻿# v1.0.3 installer hotfix: three small localized MSI databases, one shared CAB, one Setup EXE. No transforms.
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $log = Join-Path $PSScriptRoot 'Build-MSI.log'
 Start-Transcript -Path $log -Force | Out-Null
+$stageDir = $null
+$success = $false
 try {
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
         throw 'Install the .NET 10 SDK on the build computer, then run again.'
@@ -21,37 +21,69 @@ try {
     $env:DOTNET_ROLL_FORWARD = 'Major'
     & $wix --version
     if ($LASTEXITCODE -ne 0) { throw 'WiX failed to start.' }
-    & $wix extension add 'WixToolset.UI.wixext/5.0.2'
-    if ($LASTEXITCODE -ne 0) { throw 'WiX UI extension setup failed.' }
+    $uiExtension = Join-Path $PSScriptRoot '.wix\extensions\WixToolset.UI.wixext\5.0.2\wixext5\WixToolset.UI.wixext.dll'
+    if (-not (Test-Path -LiteralPath $uiExtension)) {
+        & $wix extension add 'WixToolset.UI.wixext/5.0.2'
+        if ($LASTEXITCODE -ne 0) { throw 'WiX UI extension setup failed.' }
+    }
+    $python = Join-Path $PSScriptRoot 'app\python\python.exe'
+    $helper = Join-Path $PSScriptRoot 'installer\msi-unify.py'
     [xml]$source = Get-Content -LiteralPath 'Installer.wxs' -Raw -Encoding UTF8
     foreach ($file in $source.SelectNodes("//*[local-name()='File']")) {
         if (-not (Test-Path -LiteralPath $file.Source -PathType Leaf)) {
             throw "Missing payload: $($file.Source)"
         }
     }
+    # Content-keyed cache also prevents stale CAB reuse after an in-place update.
+    $fingerprint = & $python $helper fingerprint (Join-Path $PSScriptRoot 'Installer.wxs')
+    if ($LASTEXITCODE -ne 0 -or $fingerprint -notmatch '^[a-f0-9]{64}$') { throw 'Cannot fingerprint installer payload.' }
+    $cache = Join-Path $PSScriptRoot ".build-tools\cabcache\$fingerprint"
+    New-Item -ItemType Directory -Force -Path $cache | Out-Null
     $outDir = Join-Path $PSScriptRoot 'dist'
     New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-    $targets = if ($Language -eq 'Both') { @('zh-TW','en-US') } else { @($Language) }
-    foreach ($culture in $targets) {
-        if ($culture -eq 'zh-TW') {
-            $lcid = '1028'
-            $productCode = 'E0AF14B9-4208-5248-A5A4-7FE4E60AD710'
-        } else {
-            $lcid = '1033'
-            $productCode = '8D61B28E-60E3-5F4D-B5CB-F05D2914D8E4'
-        }
-        $dest = Join-Path $outDir "LimbusAssetArchive-0.3.7-$culture-x64.msi"
+    $stageDir = Join-Path $PSScriptRoot ('.build-tools\unified-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+    $productCode = '848A53A0-ABF7-5224-9D9F-56C12E16CAD0'
+    $packages = @{}
+    $sharedCab = $null
+    $cabHash = $null
+    foreach ($culture in @('en-US','zh-TW','zh-CN')) {
+        $lcid = @{'en-US'='1033';'zh-TW'='1028';'zh-CN'='2052'}[$culture]
+        $cultureDir = Join-Path $stageDir $culture
+        New-Item -ItemType Directory -Force -Path $cultureDir | Out-Null
+        $dest = Join-Path $cultureDir 'reference.msi'
         $notice = "installer\notice-$culture.rtf"
         $locale = "installer\$culture.wxl"
-        Write-Host "Building $culture ..."
-        & $wix build -arch x64 -ext WixToolset.UI.wixext -culture $culture -loc $locale -d "ProductLanguage=$lcid" -d "ProductCode=$productCode" -d "NoticeFile=$notice" Installer.wxs -o $dest
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dest -PathType Leaf)) {
-            throw "MSI build failed: $culture"
+        if ($culture -eq 'en-US') { Write-Host 'Building base database and shared payload CAB ...' }
+        else { Write-Host "Building $culture language reference (reuse CAB cache) ..." }
+        & $wix build -arch x64 -ext WixToolset.UI.wixext -culture $culture -loc $locale -cabcache $cache -pdbtype none -d "ProductLanguage=$lcid" -d "ProductCode=$productCode" -d "NoticeFile=$notice" Installer.wxs -o $dest
+        $cab = Join-Path $cultureDir 'payload.cab'
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dest -PathType Leaf) -or -not (Test-Path -LiteralPath $cab -PathType Leaf)) {
+            throw "WiX reference build failed: $culture"
         }
-        Write-Host "Created: $dest" -ForegroundColor Green
-        Get-FileHash -LiteralPath $dest -Algorithm SHA256 | Format-List
+        $hash = (Get-FileHash -LiteralPath $cab -Algorithm SHA256).Hash
+        if ($culture -eq 'en-US') {
+            $sharedCab = $cab
+            $cabHash = $hash
+        } else {
+            if ($cabHash -ne $hash) { throw "Localized build changed application cabinet: $culture" }
+            Remove-Item -LiteralPath $cab -Force
+        }
+        $packages[$culture] = $dest
     }
-    Write-Host "Output: $outDir" -ForegroundColor Green
+    Write-Host 'Verifying localized MSI databases against the shared CAB (no transforms) ...'
+    & $python $helper verify $packages['en-US'] $packages['zh-TW'] $packages['zh-CN'] $sharedCab
+    if ($LASTEXITCODE -ne 0) { throw 'Shared CAB / localized MSI verification failed.' }
+    $setup = Join-Path $outDir 'LimbusAssetArchive-1.0.3-Setup-x64.exe'
+    & $python (Join-Path $PSScriptRoot 'installer\pack-setup.py') (Join-Path $PSScriptRoot 'installer\SetupLauncher.exe') $setup $sharedCab $packages['en-US'] $packages['zh-TW'] $packages['zh-CN']
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Shared CAB setup packaging failed.' }
+    Get-FileHash -LiteralPath $setup -Algorithm SHA256 | Format-List
+    Write-Host "Output: $setup" -ForegroundColor Green
+    $success = $true
 } finally {
+    if ($stageDir -and (Test-Path -LiteralPath $stageDir)) {
+        if ($success) { Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue }
+        else { Write-Host "Failed build work files retained: $stageDir" }
+    }
     Stop-Transcript | Out-Null
 }

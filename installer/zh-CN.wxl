@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization xmlns="http://wixtoolset.org/schemas/v4/wxl" Codepage="65001" SummaryInformationCodepage="936" Culture="zh-CN"><String Id="DowngradeMessage" Value="已安装较新的版本，无法降级。" /></WixLocalization>
